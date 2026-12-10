@@ -5,3 +5,6 @@
 .repair-help{border-color:var(--accent);color:var(--accent);font-weight:850}.repair-help:disabled{opacity:.5}.service .primary{flex:1}.service .secondary{flex:1}.garage-grid[hidden],.service button[hidden]{display:none!important}
 
 .preview-modes{padding:9px 13px;background:#152947;border-top:1px solid #466a91;display:flex;gap:8px}.preview-modes button{flex:1;background:#203956;color:#c9dcf4;border:1px solid #496385;border-radius:8px;font-size:.81rem;font-weight:800;min-height:39px}.preview-modes button[aria-pressed="true"]{background:#ffcf50;color:#19263c;border-color:#ffe28d}.preview{background:#0d1d39}.preview-tag{color:#d8eaff}.options input:focus-visible+span{outline-offset:2px}
+
+/* Maintain the actual canvas aspect ratio; wheels and character must never stretch. */
+.preview canvas{object-fit:contain;max-height:330px;background:#0d1d39}@media(max-width:750px){.preview canvas{max-height:250px}}

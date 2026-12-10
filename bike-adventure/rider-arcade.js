@@ -131,5 +131,10 @@ function draw(c,profile={},phase=0,mode='walk',dir=1,motion={}){
  c.restore();
  return p;
 }
-return {pose,draw};
+function trickPreview(seconds){
+ const t=((seconds%4)+4)%4/4,airborne=t>.16&&t<.84;
+ const progress=clamp((t-.16)/.68,0,1);
+ return {airborne,offset:airborne?-36*Math.sin(Math.PI*progress):0,rotation:airborne?Math.PI*2*progress:0};
+}
+return {pose,draw,trickPreview};
 });
