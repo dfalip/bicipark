@@ -34,9 +34,9 @@ test('walking, idle, acceleration, braking and airborne poses are distinct and r
 test('renderer and preview modes are loaded from the game and cached offline',()=>{
  const read=p=>fs.readFileSync(path.resolve(__dirname,'..',p),'utf8');
  const html=read('bike-adventure/index.html'),js=read('bike-adventure/game.js'),sw=read('sw.js');
- assert(html.indexOf('rider-arcade.js?v=5')<html.indexOf('game.js?v=5'));
+ assert(html.indexOf('rider-arcade.js?v=6')<html.indexOf('game.js?v=6'));
  for(const mode of ['walk','ride','trick'])assert(html.includes('data-preview-mode="'+mode+'"'));
- assert.match(js,/R\.draw\(ctx,s\.profile/);assert.match(js,/airborne:s\.air>0/);assert.match(js,/braking:input\.brake/);assert.match(sw,/rider-arcade\.js\?v=5/);
+ assert.match(js,/R\.draw\(ctx,s\.profile/);assert.match(js,/airborne:s\.air>0/);assert.match(js,/braking:input\.brake/);assert.match(sw,/rider-arcade\.js\?v=6/);
 });
 
 test('acrobatic preview completes a full rotation between takeoff and landing',()=>{

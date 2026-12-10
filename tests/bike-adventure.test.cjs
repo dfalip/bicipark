@@ -39,3 +39,27 @@ test('delivery requires the pickup and destination lanes, awards once, persists,
  s.x=d.drop.x;s.depth=d.drop.depth;const n=s.coins;assert.equal(E.interact(s),'delivery-drop');assert.equal(s.coins,n+25);assert.equal(E.interact(s),null);assert(E.create(s.profile,E.snapshot(s)).delivered.includes(0));
  s.x=E.ZONES[0].goal;run(s,{},.02);assert(s.finished);const earned=s.coins;assert(E.freeRoam(s));run(s,{},.2);assert(!s.finished);assert.equal(s.coins,earned);
 });
+
+test('safehouse requires proximity and stops time while inside; sleep restores energy until next morning',()=>{
+ const s=E.create(),home=E.homeFor(0);assert.equal(E.interact(s),null);
+ assert(!E.homeAction(s,'sleep'));run(s,{up:true},.5);assert.equal(E.interact(s),'home');
+ assert(s.homeOpen);const time=s.minutes;run(s,{right:true,jump:true},3);assert.equal(s.minutes,time);assert.equal(s.air,0);
+ s.energy=7;assert(E.homeAction(s,'sleep'));assert.equal(E.timeOf(s).label,'07:00');assert.equal(E.timeOf(s).day,2);assert.equal(s.energy,100);assert.equal(s.nights,1);
+ assert(s.checkpoint);const resumed=E.create(s.profile,E.snapshot(s));assert.equal(resumed.x,home.x);assert.equal(resumed.depth,home.depth);assert.equal(resumed.nights,1);assert(!resumed.homeOpen);
+});
+test('park, walk, remount only nearby; entering the house parks the bicycle in its rack and save preserves it',()=>{
+ const s=riding();s.x=430;s.depth=72;assert(E.park(s));assert.equal(s.mode,'walk');assert.deepEqual(s.parked,{x:430,depth:72});
+ run(s,{left:true},1);assert(!E.toggleBike(s));s.x=430;assert(E.toggleBike(s));assert.equal(s.mode,'ride');
+ const home=E.homeFor(0);s.x=home.x;s.depth=home.depth;s.v=180;assert.equal(E.interact(s),null);s.v=0;
+ assert.equal(E.interact(s),'home');assert.equal(s.mode,'walk');assert(E.homeAction(s,'save'));assert.equal(s.parked.x,home.x+90);
+ s.homeOpen=false;s.x=s.parked.x;s.depth=s.parked.depth;assert.equal(E.interact(s),'bike');s.x=900;
+ const resumed=E.create(s.profile,E.snapshot(s));assert.equal(resumed.x,home.x);assert.equal(resumed.parked.x,home.x+90);
+});
+test('day/night and energy progress while exploring, daily challenge rewards only once per day and survives reload',()=>{
+ const s=riding();s.minutes=20*60;assert(E.darkness(s)>0);s.minutes=22*60;assert(E.timeOf(s).night);assert(E.darkness(s)>.6);
+ s.minutes=480;s.dailyDay=1;s.x=300;s.depth=-70;const start=s.energy;run(s,{right:true},2.8);assert(s.energy<start);assert.equal(s.rewardDay,1);
+ const score=s.score,coins=s.coins;run(s,{left:true},3);assert.equal(s.rewardDay,1);assert(s.dailyDistance<=600);
+ const before=s.coins;run(s,{left:true},0.01);assert.equal(s.coins,before);
+ const resumed=E.create(s.profile,E.snapshot(s));assert.equal(resumed.rewardDay,1);assert.equal(resumed.minutes,s.minutes);assert.equal(resumed.energy,s.energy);
+ s.minutes=1439.95;s.v=0;s.sideV=0;run(s,{},.05);assert.equal(E.timeOf(s).day,2);assert.equal(s.dailyDay,2);assert.equal(s.dailyDistance,0);assert(s.coins>=coins&&s.score>=score);
+});

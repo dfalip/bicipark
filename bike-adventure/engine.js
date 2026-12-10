@@ -24,6 +24,24 @@ function terrain(zone,x){
 function bike(s){return BIKES.find(b=>b.id===s.bike)||BIKES[0];}
 function coinsFor(zone){const z=ZONES[zone],out=[];for(let x=390;x<z.goal-70;x+=175)out.push({x,depth:0,y:terrain(zone,x)-46,id:zone+':'+x});for(let i=0,x=470;x<z.goal-150;x+=360,i++){const depth=i%2===0?-58:72;out.push({x,depth,y:terrain(zone,x)+depth-24,id:zone+':'+(10000+x)});}return out;}
 function deliveryFor(zone){const z=ZONES[zone];return {pickup:{x:Math.round(z.length*.18),depth:-58},drop:{x:Math.round(z.length*.72),depth:73},reward:25};}
+// A safehouse in every unlocked zone. In-game time runs only while exploring.
+function homeFor(zone){return {x:110,depth:-65,name:['Casa del Sol','Cabana del Bosc','Casa de la Costa'][zone]};}
+function timeOf(s){const minutes=Math.floor(s.minutes%1440),hour=Math.floor(minutes/60);return {day:Math.floor(s.minutes/1440)+1,hour,minute:minutes%60,label:String(hour).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0'),night:hour<6||hour>=20};}
+function darkness(s){const h=(s.minutes%1440)/60;return h<5||h>=21?.72:h<7?.72*(7-h)/2:h>=19?.72*(h-19)/2:0;}
+function park(s){if(s.mode!=='ride'||s.air>0||s.garageOpen||s.homeOpen||s.finished)return false;s.parked={x:s.x,depth:s.depth};s.mode='walk';s.v=0;s.sideV=0;message(s,'Bici aparcada. Torna-hi i prem E per pujar-hi.');return true;}
+function toggleBike(s){if(s.mode==='ride')return park(s);if(s.air>0||s.homeOpen||s.garageOpen||s.finished||!nearPoint(s,s.parked,70,36))return false;s.mode='ride';s.v=0;s.sideV=0;s.depth=s.parked.depth;message(s,'Bici equipada!');return true;}
+function enterHome(s){if(s.mode==='ride'){park(s);const h=homeFor(s.zone);s.parked={x:h.x+90,depth:-15};}s.v=0;s.sideV=0;s.homeOpen=true;message(s,'Ja ets a casa!');return 'home';}
+function homeAction(s,action){
+ if(!s.homeOpen)return false;
+ if(action==='sleep'){const morning=Math.floor(s.minutes/1440)*1440+420;s.minutes=s.minutes<morning?morning:morning+1440;s.energy=100;s.nights++;s.dailyDistance=0;s.dailyDay=timeOf(s).day;message(s,'Bon dia! Energia al 100%.');}
+ else if(action==='save'){message(s,'Partida desada a casa.');}
+ else return false;
+ s.checkpoint=true;s.homeBike={...s.parked};return true;
+}
+function daily(s,dt,distance){
+ s.minutes+=dt*6;const day=timeOf(s).day;if(day!==s.dailyDay){s.dailyDay=day;s.dailyDistance=0;}
+ if(distance>0){s.energy=clamp(s.energy-distance/55,0,100);if(s.mode==='ride'&&s.rewardDay!==day){s.dailyDistance=Math.min(600,s.dailyDistance+distance);if(s.dailyDistance>=600){s.rewardDay=day;s.coins+=20;s.score+=150;message(s,'REPTE DIARI COMPLETAT! +20 monedes · +150 punts');}}}
+}
 function speedOf(s){return Math.hypot(s.v,s.sideV||0);}
 function controls(keys,held=()=>false,jump=false,arrowJump=false){
  const has=k=>keys.has(k);
@@ -32,8 +50,9 @@ function controls(keys,held=()=>false,jump=false,arrowJump=false){
 function jumpKey(k,arrowJump=false){return k===' '||k==='j'||arrowJump&&k==='ArrowUp';}
 function nearPoint(s,p,rx=70,rz=38){return near(s.x,p.x,rx)&&near(s.depth||0,p.depth||0,rz);}
 function target(s){
- if(s.finished||s.garageOpen||s.air>0)return null;
- if(s.mode==='walk')return nearPoint(s,{x:260,depth:0},70,36)?'bike':null;
+ if(s.finished||s.garageOpen||s.homeOpen||s.air>0)return null;
+ if(nearPoint(s,homeFor(s.zone),62,30)&&(s.mode==='walk'||speedOf(s)<75))return 'home';
+ if(s.mode==='walk')return nearPoint(s,s.parked,70,36)?'bike':null;
  const z=ZONES[s.zone],d=deliveryFor(s.zone);
  if(nearPoint(s,{x:z.garage,depth:0},100,40)&&speedOf(s)<60)return 'garage';
  if(!s.delivered.includes(s.zone)){
@@ -52,21 +71,25 @@ function create(profile={},saved={}){
  const unlocked=completed.includes(1)?2:completed.includes(0)?1:0;
  const z=Math.min(zone,unlocked);
  const delivered=Array.isArray(saved.delivered)?ZONES.map((z,i)=>i).filter(i=>saved.delivered.includes(i)):[];
- return {profile:avatar(profile),zone:z,x:100,depth:0,sideV:0,distance:0,air:0,vy:0,angle:0,rot:0,v:0,mode:'walk',bike:owned.includes(saved.bike)?saved.bike:'street',owned,coins:clamp(safe(saved.coins),0,1000000),score:clamp(safe(saved.score),0,100000000),tricks:clamp(safe(saved.tricks),0,1000000),integrity:Number.isFinite(saved.integrity)?clamp(Math.round(saved.integrity),0,100):100,upgrade:clamp(safe(saved.upgrade),0,3),completed,unlocked,delivered,carrying:saved.carrying===true&&!delivered.includes(z),goalSeen:false,collected:new Set(Array.isArray(saved.collected)?saved.collected.filter(v=>typeof v==='string'&&/^\d:\d+$/.test(v)).slice(0,200):[]),hit:new Set(),garageOpen:false,roadside:false,finished:false,notice:'Troba la bicicleta!',noticeTime:4,flash:0,dir:1};
+ const minutes=Number.isFinite(saved.minutes)?clamp(saved.minutes,0,100000000):480;
+ const checkpoint=saved.checkpoint===true,home=homeFor(z),day=Math.floor(minutes/1440)+1;
+ const parked=checkpoint&&Number.isFinite(saved.parked?.x)&&Number.isFinite(saved.parked?.depth)?{x:clamp(saved.parked.x,25,ZONES[z].goal),depth:clamp(saved.parked.depth,DEPTH.min,DEPTH.max)}:{x:260,depth:0};
+ return {profile:avatar(profile),zone:z,x:checkpoint?home.x:100,depth:checkpoint?home.depth:0,parked,homeBike:{...parked},checkpoint,homeOpen:false,minutes,energy:Number.isFinite(saved.energy)?clamp(saved.energy,0,100):100,nights:safe(saved.nights),dailyDay:day,dailyDistance:saved.dailyDay===day&&Number.isFinite(saved.dailyDistance)?clamp(saved.dailyDistance,0,600):0,rewardDay:clamp(safe(saved.rewardDay),0,day),sideV:0,distance:0,air:0,vy:0,angle:0,rot:0,v:0,mode:'walk',bike:owned.includes(saved.bike)?saved.bike:'street',owned,coins:clamp(safe(saved.coins),0,1000000),score:clamp(safe(saved.score),0,100000000),tricks:clamp(safe(saved.tricks),0,1000000),integrity:Number.isFinite(saved.integrity)?clamp(Math.round(saved.integrity),0,100):100,upgrade:clamp(safe(saved.upgrade),0,3),completed,unlocked,delivered,carrying:saved.carrying===true&&!delivered.includes(z),goalSeen:false,collected:new Set(Array.isArray(saved.collected)?saved.collected.filter(v=>typeof v==='string'&&/^\d:\d+$/.test(v)).slice(0,200):[]),hit:new Set(),garageOpen:false,roadside:false,finished:false,notice:checkpoint?'Benvingut a casa!':'Troba la bicicleta!',noticeTime:4,flash:0,dir:1};
 }
-function snapshot(s){return {profile:s.profile,zone:s.zone,bike:s.bike,owned:s.owned.slice(),coins:s.coins,score:s.score,tricks:s.tricks,integrity:s.integrity,upgrade:s.upgrade,completed:s.completed.slice(),delivered:s.delivered.slice(),carrying:s.carrying,collected:[...s.collected]};}
+function snapshot(s){return {profile:s.profile,zone:s.zone,checkpoint:s.checkpoint,parked:s.checkpoint?{...s.homeBike}:{...s.parked},minutes:s.minutes,energy:s.energy,nights:s.nights,dailyDay:s.dailyDay,dailyDistance:s.dailyDistance,rewardDay:s.rewardDay,bike:s.bike,owned:s.owned.slice(),coins:s.coins,score:s.score,tricks:s.tricks,integrity:s.integrity,upgrade:s.upgrade,completed:s.completed.slice(),delivered:s.delivered.slice(),carrying:s.carrying,collected:[...s.collected]};}
 function message(s,t){s.notice=t;s.noticeTime=3.5;}
 const near=(a,b,r=75)=>Math.abs(a-b)<=r;
 function interact(s){
  const item=target(s);
- if(item==='bike'){s.mode='ride';s.v=0;s.sideV=0;s.dir=1;s.depth=0;message(s,'Bici equipada! Explora la ciutat. Espai per saltar.');return 'bike';}
+ if(item==='home')return enterHome(s);
+ if(item==='bike'){s.mode='ride';s.v=0;s.sideV=0;s.dir=1;s.depth=s.parked.depth;message(s,'Bici equipada! Explora la ciutat. Espai per saltar.');return 'bike';}
  if(item==='garage'){s.v=0;s.sideV=0;s.garageOpen=true;s.roadside=false;message(s,'Benvingut al taller.');return 'garage';}
  if(item==='delivery-pickup'){s.carrying=true;message(s,'Paquet recollit! Porta’l al punt blau del mapa.');return item;}
  if(item==='delivery-drop'){s.carrying=false;s.delivered.push(s.zone);s.coins+=deliveryFor(s.zone).reward;s.score+=300;message(s,'REPARTIMENT COMPLETAT! +25 monedes · +300 punts');return item;}
  return null;
 }
 function openRepair(s){
- if(s.mode!=='ride'||s.air>0||s.finished||s.garageOpen)return false;
+ if(s.mode!=='ride'||s.air>0||s.finished||s.garageOpen||s.homeOpen)return false;
  s.v=0;s.sideV=0;s.roadside=!nearPoint(s,{x:ZONES[s.zone].garage,depth:0},100,40);s.garageOpen=true;
  message(s,s.roadside?'Assistència mecànica: reparació gratuïta.':'Benvingut al taller.');return true;
 }
@@ -77,9 +100,9 @@ function service(s,action){
  if(action==='upgrade'){const cost=25+20*s.upgrade;if(s.upgrade>=3||s.coins<cost)return false;s.coins-=cost;s.upgrade++;message(s,'Millora de rendiment instal·lada!');return true;}
  const b=BIKES.find(b=>b.id===action);if(!b)return false;if(!s.owned.includes(b.id)){if(s.coins<b.price)return false;s.coins-=b.price;s.owned.push(b.id);}s.bike=b.id;message(s,b.name+' equipada!');return true;
 }
-function travel(s,zone){if(!Number.isInteger(zone)||zone<0||zone>s.unlocked)return false;s.zone=zone;s.x=100;s.depth=0;s.sideV=0;s.distance=0;s.v=0;s.air=0;s.vy=0;s.angle=0;s.rot=0;s.dir=1;s.mode='walk';s.finished=false;s.goalSeen=false;s.carrying=false;s.garageOpen=false;s.roadside=false;s.hit.clear();message(s,'Busca la bicicleta. Nova ruta!');return true;}
+function travel(s,zone){if(!Number.isInteger(zone)||zone<0||zone>s.unlocked)return false;s.zone=zone;s.checkpoint=false;s.homeOpen=false;s.parked={x:260,depth:0};s.x=100;s.depth=0;s.sideV=0;s.distance=0;s.v=0;s.air=0;s.vy=0;s.angle=0;s.rot=0;s.dir=1;s.mode='walk';s.finished=false;s.goalSeen=false;s.carrying=false;s.garageOpen=false;s.roadside=false;s.hit.clear();message(s,'Busca la bicicleta. Nova ruta!');return true;}
 function jump(s){
- if(s.air>0||s.garageOpen||s.finished)return false;
+ if(s.air>0||s.garageOpen||s.homeOpen||s.finished)return false;
  s.air=1;s.vy=s.mode==='ride'?bike(s).jump+speedOf(s)*.25:235;
  s.angle=0;s.rot=0;s.jumpTravel=speedOf(s)>20;
  message(s,s.mode==='ride'?'Salt! A l’aire, ← / → per fer una voltereta.':'Salt a peu!');return true;
@@ -109,14 +132,15 @@ function moveDepth(s,input,dt,ride=false){
 function tick(s,input={},dt=1/60){
  if(!Number.isFinite(dt)||dt<=0)return;dt=Math.min(dt,.05);
  s.noticeTime=Math.max(0,s.noticeTime-dt);s.flash=Math.max(0,s.flash-dt);
- if(s.garageOpen||s.finished)return;
+ if(s.garageOpen||s.homeOpen||s.finished)return;
+ const initialDistance=s.distance;
  const z=ZONES[s.zone];
  if(s.mode==='walk'){
   let direction=(input.right?1:0)-(input.left?1:0);if(!direction&&input.accel&&!input.up&&!input.down)direction=s.dir;
-  moveDepth(s,input,dt,false);s.v=direction*145*(s.sideV?.707:1);const before=s.x;s.x=clamp(s.x+s.v*dt,35,z.goal);s.distance+=Math.abs(s.x-before);if(direction)s.dir=direction;if(input.jump)jump(s);advanceAir(s,input,dt);return;
+  moveDepth(s,input,dt,false);s.v=direction*145*(s.sideV?.707:1);const before=s.x;s.x=clamp(s.x+s.v*dt,35,z.goal);s.distance+=Math.abs(s.x-before);if(direction)s.dir=direction;if(input.jump)jump(s);advanceAir(s,input,dt);daily(s,dt,s.distance-initialDistance);return;
  }
  moveDepth(s,input,dt,true);
- const b=bike(s);let speed=(b.speed+s.upgrade*22)*(s.integrity===0?.55:1);
+ const b=bike(s);let speed=(b.speed+s.upgrade*22)*(s.integrity===0?.55:1)*(s.energy<15?.82:1);
  const desired=(input.right?1:0)-(input.left?1:0);
  let magnitude=Math.abs(s.v);
  const opposing=s.air===0&&desired!==0&&desired!==s.dir;
@@ -131,7 +155,8 @@ function tick(s,input={},dt=1/60){
  else if(Math.abs(s.v)>150&&Math.abs(s.depth)<29&&z.ramp.some(r=>(prev<r&&s.x>=r)||(prev>r&&s.x<=r))){s.air=1;s.vy=b.jump*.88+Math.abs(s.v)*.3;s.rot=0;s.jumpTravel=true;message(s,'RAMPA! Mantén ← o → per fer trucs.');}
  for(const coin of coinsFor(s.zone)){if(!s.collected.has(coin.id)&&nearPoint(s,coin,24,27)&&s.air<110){s.collected.add(coin.id);s.coins+=5;s.score+=30;}}
  for(const h of z.hazards){if(!s.hit.has(h)&&Math.abs(s.depth)<28&&((prev<h&&s.x>=h)||(prev>h&&s.x<=h))){s.hit.add(h);if(s.air<22&&Math.abs(s.v)>100){s.integrity=Math.max(0,s.integrity-12);s.v*=.65;s.flash=.35;message(s,'Obstacle! Salta per evitar-lo.');}}}
+ daily(s,dt,s.distance-initialDistance);
  if(s.x>=z.goal&&s.air===0&&!s.goalSeen){s.goalSeen=true;s.x=z.goal;s.v=0;s.finished=true;if(!s.completed.includes(s.zone)){s.completed.push(s.zone);s.coins+=30;s.score+=500;}s.unlocked=s.completed.includes(1)?2:s.completed.includes(0)?1:0;message(s,'RUTA COMPLETADA!');}
 }
-return {ZONES,BIKES,DEFAULT,DEPTH,avatar,terrain,bike,coinsFor,deliveryFor,speedOf,controls,jumpKey,nearPoint,target,freeRoam,create,snapshot,interact,openRepair,service,travel,jump,tick,near};
+return {homeFor,timeOf,darkness,park,toggleBike,homeAction,ZONES,BIKES,DEFAULT,DEPTH,avatar,terrain,bike,coinsFor,deliveryFor,speedOf,controls,jumpKey,nearPoint,target,freeRoam,create,snapshot,interact,openRepair,service,travel,jump,tick,near};
 });
