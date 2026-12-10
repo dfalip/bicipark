@@ -8,3 +8,5 @@
 
 /* Maintain the actual canvas aspect ratio; wheels and character must never stretch. */
 .preview canvas{object-fit:contain;max-height:330px;background:#0d1d39}@media(max-width:750px){.preview canvas{max-height:250px}}
+
+.key-choice{display:flex;align-items:center;gap:6px;color:var(--ink);font-size:.85rem;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px}.key-choice input{accent-color:var(--accent);width:18px;height:18px}.directions{gap:5px}.directions button{min-width:52px}.controls #jump{background:#315c87;border-color:#76bdec}.control-guide{max-width:230px}@media(max-width:750px){.controls{flex-wrap:wrap;justify-content:center}.control-group{justify-content:center;flex:1}.directions button,.control-group button{min-width:43px;min-height:46px;padding:5px 6px}.control-group button small{font-size:9px}.control-guide{display:none}}

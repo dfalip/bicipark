@@ -12,3 +12,30 @@ test('all assets, catalog entry and keyboard/touch controls are present',()=>{co
 
 test('walk both directions freely, and reverse immediately without using the brake key',()=>{let s=E.create();run(s,{right:true},3);assert(s.x>330);let x=s.x;run(s,{left:true},1);assert(s.x<x);s=riding();s.x=350;s.v=180;run(s,{left:true},.8);assert(s.v<0);x=s.x;run(s,{left:true,accel:true},.4);assert(s.x<x);run(s,{right:true},1.2);assert(s.v>0);});
 test('roadside assistance at rest or moving allows a free full repair, without unlocking workshop purchases',()=>{let s=E.create();assert(!E.openRepair(s));s=riding();s.x=425;s.integrity=0;s.coins=0;s.v=150;assert(E.openRepair(s));assert(s.roadside);assert.equal(s.v,0);assert(!E.service(s,'street'));assert(!E.service(s,'upgrade'));assert(E.service(s,'repair'));assert.equal(s.integrity,100);assert.equal(s.coins,0);s.garageOpen=false;s.air=10;assert(!E.openRepair(s));s.air=0;s.x=E.ZONES[0].garage;assert(E.openRepair(s));assert(!s.roadside);});
+
+test('four independent directions on foot and riding, with bounded depth and movement distance',()=>{
+ const s=E.create(),x=s.x;run(s,{up:true},.3);assert(s.depth<0);assert.equal(x,s.x);assert(s.distance>0);run(s,{down:true},2);assert.equal(s.depth,E.DEPTH.max);run(s,{up:true},2);assert.equal(s.depth,E.DEPTH.min);assert.equal(s.air,0);
+ const b=riding();run(b,{up:true},.3);assert(b.depth<0);assert(Math.abs(b.x-x-159.5)<1e-6);run(b,{down:true},1);assert(b.depth>0);let before=b.x;run(b,{right:true,up:true},.4);assert(b.x>before);assert(b.depth<E.DEPTH.max);
+});
+test('jump starts from the ground even while stopped, on foot or bike; repeated jump in air is rejected',()=>{
+ for(const s of [E.create(),riding()]){assert.equal(E.speedOf(s),0);assert(E.jump(s));assert(s.air>0);assert(!E.jump(s));run(s,{},2);assert.equal(s.air,0);assert(E.jump(s));}
+ const s=riding();run(s,{jump:true},1/60);assert(s.air>0);assert(s.vy>0);
+});
+test('keyboard arrow controls and optional ArrowUp jump have independent bindings',()=>{
+ const keys=new Set(['ArrowUp','ArrowLeft','Shift']);
+ assert(E.controls(keys).up);assert(E.controls(keys).left);assert(E.controls(keys).accel);assert(!E.jumpKey('ArrowUp'));
+ assert(E.jumpKey('ArrowUp',true));assert(!E.controls(keys,()=>false,false,true).up);
+ assert(E.controls(new Set(['w']),()=>false,false,true).up);assert(E.jumpKey(' '));assert(E.jumpKey('j'));assert(E.controls(new Set(['x'])).brake);assert(E.controls(new Set(['ArrowDown'])).down);
+});
+test('depth controls pickup and obstacle collision; coins on another lane cannot be collected from centre',()=>{
+ const s=E.create();s.x=260;s.depth=-75;assert.equal(E.interact(s),null);s.depth=0;assert.equal(E.interact(s),'bike');
+ const c=E.coinsFor(0).find(c=>c.depth!==0);s.x=c.x;s.depth=0;run(s,{},.01);assert(!s.collected.has(c.id));s.depth=c.depth;run(s,{},.01);assert(s.collected.has(c.id));
+ s.x=E.ZONES[0].hazards[0]-4;s.v=180;s.depth=-65;run(s,{accel:true},.08);assert.equal(s.integrity,100);assert(!s.hit.has(E.ZONES[0].hazards[0]));
+});
+test('delivery requires the pickup and destination lanes, awards once, persists, and free-roam never re-awards goal',()=>{
+ const s=riding(),d=E.deliveryFor(0);s.x=d.drop.x;s.depth=d.drop.depth;assert.equal(E.interact(s),null);
+ s.x=d.pickup.x;s.depth=0;assert.equal(E.interact(s),null);s.depth=d.pickup.depth;assert.equal(E.interact(s),'delivery-pickup');assert(s.carrying);
+ const saved=E.create(s.profile,E.snapshot(s));assert(saved.carrying);
+ s.x=d.drop.x;s.depth=d.drop.depth;const n=s.coins;assert.equal(E.interact(s),'delivery-drop');assert.equal(s.coins,n+25);assert.equal(E.interact(s),null);assert(E.create(s.profile,E.snapshot(s)).delivered.includes(0));
+ s.x=E.ZONES[0].goal;run(s,{},.02);assert(s.finished);const earned=s.coins;assert(E.freeRoam(s));run(s,{},.2);assert(!s.finished);assert.equal(s.coins,earned);
+});

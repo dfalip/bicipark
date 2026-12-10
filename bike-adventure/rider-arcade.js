@@ -21,6 +21,7 @@ function pose(phase=0,mode='walk',motion={}){
   return {riding,hip,shoulder,head,legs,arms:[{elbow:pt(17+shift*.2,-54),hand:pt(26,-47)},{elbow:pt(17+shift*.4,-50),hand:pt(30,-47)}],tilt:brake?-.12:air?.10:.08+speed*.04,bob:0,brake,air,moving};
  }
  const swing=moving?Math.sin(t):0,bob=moving?-Math.abs(Math.cos(t))*2:0;
+ if(air){return {riding:false,hip:pt(0,-37),shoulder:pt(2,-65),head:pt(5,-86),legs:[{ankle:pt(6,-9),pedal:pt(9,-5),knee:pt(13,-23)},{ankle:pt(-11,-9),pedal:pt(-8,-5),knee:pt(-14,-22)}],arms:[{elbow:pt(-10,-52),hand:pt(-14,-45)},{elbow:pt(12,-54),hand:pt(19,-58)}],tilt:.05,bob:0,air:true,brake:false,moving};}
  const hip=pt(0,-37+bob),shoulder=pt(1,-65+bob),head=pt(4,-86+bob);
  const legs=[0,Math.PI].map(a=>{let q=t+a,v=moving?Math.sin(q):0,foot=pt(v*15,-Math.max(0,Math.cos(q))*7*(moving?1:0));return {ankle:pt(foot[0]-1,foot[1]-4),pedal:foot,knee:pt(v*9,-19+bob*.3)}});
  return {riding,hip,shoulder,head,legs,arms:[{elbow:pt(-7-swing*7,-51+bob),hand:pt(-5-swing*12,-37+bob)},{elbow:pt(8+swing*7,-51+bob),hand:pt(7+swing*12,-37+bob)}],tilt:moving?.045:0,bob,air:false,brake:false,moving};
