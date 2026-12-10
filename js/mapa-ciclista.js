@@ -27,7 +27,7 @@ async function loadRoutes() {
     routes = await response.json();
 
     await drawRoutes(routes);
-    renderRouteList(routes);
+    filterRoutes();
   } catch (error) {
     console.error(error);
 
@@ -70,7 +70,7 @@ async function drawRoutes(routeList) {
 function createRoutePopup(route) {
   return `
     <strong>${escapeHtml(route.nom)}</strong><br>
-    ${route.distanciaKm} km Â· ${route.desnivell} m+<br>
+    ${route.distanciaKm} km · ${route.desnivell} m+<br>
     Seguretat: ${route.seguretat}/100<br>
     Qualitat: ${route.qualitat}/100
   `;
@@ -88,7 +88,7 @@ function renderRouteList(routeList) {
     .map(
       route => `
         <article
-          class="route-card"
+          class="route-card bp-native-route"
           data-route-id="${escapeHtml(route.id)}"
           tabindex="0"
         >
@@ -109,6 +109,7 @@ function renderRouteList(routeList) {
               Qualitat ${route.qualitat}
             </span>
           </p>
+          <a class="bp-route-detail-link" href="./modules/route-detail/?route=${encodeURIComponent(route.id)}">Veure fitxa completa</a>
         </article>
       `
     )
@@ -119,10 +120,11 @@ function renderRouteList(routeList) {
       selectRoute(card.dataset.routeId);
     };
 
-    card.addEventListener("click", openRoute);
+    card.addEventListener("click", event => { if (!event.target.closest("a")) openRoute(); });
 
     card.addEventListener("keydown", event => {
-      if (event.key === "Enter" || event.key === " ") {
+      if (event.target === card && (event.key === "Enter" || event.key === " ")) {
+        event.preventDefault();
         openRoute();
       }
     });
@@ -143,6 +145,8 @@ function selectRoute(routeId) {
   layer.openPopup();
 }
 
+function normalizeDifficulty(value) { return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+
 function filterRoutes() {
   const modality = document.getElementById("modalitat").value;
   const difficulty = document.getElementById("dificultat").value;
@@ -152,7 +156,7 @@ function filterRoutes() {
       modality === "totes" || route.modalitat === modality;
 
     const matchesDifficulty =
-      difficulty === "totes" || route.dificultat === difficulty;
+      difficulty === "totes" || normalizeDifficulty(route.dificultat) === normalizeDifficulty(difficulty);
 
     return matchesModality && matchesDifficulty;
   });
@@ -189,6 +193,42 @@ document
   .getElementById("dificultat")
   .addEventListener("change", filterRoutes);
 
+// Leaflet control outside the sidebar: remains available even when filters redraw.
+let userLocationLayer = null;
+const locateControl = L.control({ position: "topleft" });
+locateControl.onAdd = function () {
+  const box = L.DomUtil.create("div", "leaflet-bar bp-locate-control");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = "◎ Centrar la meva zona";
+  button.setAttribute("aria-label", "Centrar la meva zona");
+  const status = document.createElement("span");
+  status.setAttribute("role", "status");
+  status.className = "bp-locate-status";
+  box.append(button, status);
+  L.DomEvent.disableClickPropagation(box);
+  L.DomEvent.disableScrollPropagation(box);
+  button.addEventListener("click", () => {
+    if (!navigator.geolocation) { status.textContent = "Ubicació no disponible en aquest navegador."; return; }
+    button.disabled = true;
+    status.textContent = "Cercant la ubicació…";
+    const fail = error => {
+      button.disabled = false;
+      status.textContent = error?.code === 1 ? "Permís denegat. Activa la ubicació al navegador." : error?.code === 3 ? "Temps esgotat. Torna-ho a provar." : "No s’ha pogut obtenir la ubicació.";
+    };
+    navigator.geolocation.getCurrentPosition(position => {
+      button.disabled = false;
+      const {latitude: lat, longitude: lng, accuracy} = position.coords;
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat)>90 || Math.abs(lng)>180) { fail(); return; }
+      if (userLocationLayer) map.removeLayer(userLocationLayer);
+      userLocationLayer = L.featureGroup([L.circleMarker([lat,lng], {radius: 8, color: "#fff", fillColor:"#1768b7", fillOpacity:1}), ...(Number.isFinite(accuracy)&&accuracy>0 ? [L.circle([lat,lng], {radius:accuracy, color:"#1768b7", weight:1, fillOpacity:.10})] : [])]).addTo(map);
+      map.setView([lat,lng], Math.max(map.getZoom(), 14));
+      status.textContent = "Ubicació centrada.";
+    }, fail, { enableHighAccuracy: false, timeout: 10000, maximumAge: 30000 });
+  });
+  return box;
+};
+locateControl.addTo(map);
 loadRoutes();
 
 

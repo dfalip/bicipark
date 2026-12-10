@@ -218,6 +218,18 @@ export const biciparkModules = [
     enabled: true
   },
   {
+    id: "bike-adventure",
+    category: "games",
+    title: "Pedal Quest · Aventura arcade",
+    description: "Crea el teu personatge, recull la bicicleta, explora tres mons amb rampes i obstacles i passa pel taller per reparar-la o millorar-la.",
+    href: "../bike-adventure/",
+    icon: "🌄",
+    status: "Nou joc",
+    statusType: "new",
+    tags: ["Aventura", "Arcade", "Personatges", "Salts", "Taller", "Mòbil"],
+    enabled: true
+  },
+  {
     id: "bike-battle",
     category: "games",
     title: "Bike Battle · Duel de bicicletes",
