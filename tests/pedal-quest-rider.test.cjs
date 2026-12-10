@@ -25,7 +25,7 @@ test('pedal positions match the bicycle crank throughout a cycle; legs oppose an
  assert.notDeepEqual(R.pose(0,'ride').legs,R.pose(1.7,'ride').legs);
 });
 test('walking, idle, acceleration, braking and airborne poses are distinct and reversible',()=>{
- assert.notDeepEqual(R.pose(.8,'walk').legs,R.pose(2.2,'walk').legs);
+ assert.notDeepEqual(R.pose(.8,'walk').legs,R.pose(2.2,'walk').legs);assert(R.pose(0,'walk',{airborne:true}).air);
  assert.deepEqual(R.pose(.8,'walk',{moving:false}),R.pose(2.2,'walk',{moving:false}));
  const normal=R.pose(1,'ride'),brake=R.pose(1,'ride',{braking:true}),air=R.pose(1,'ride',{airborne:true}),accel=R.pose(1,'ride',{accelerating:true});
  assert(brake.head[0]<normal.head[0]);assert(accel.head[0]>normal.head[0]);assert(air.shoulder[1]>normal.shoulder[1]);
@@ -34,9 +34,9 @@ test('walking, idle, acceleration, braking and airborne poses are distinct and r
 test('renderer and preview modes are loaded from the game and cached offline',()=>{
  const read=p=>fs.readFileSync(path.resolve(__dirname,'..',p),'utf8');
  const html=read('bike-adventure/index.html'),js=read('bike-adventure/game.js'),sw=read('sw.js');
- assert(html.indexOf('rider-arcade.js?v=4')<html.indexOf('game.js?v=4'));
+ assert(html.indexOf('rider-arcade.js?v=5')<html.indexOf('game.js?v=5'));
  for(const mode of ['walk','ride','trick'])assert(html.includes('data-preview-mode="'+mode+'"'));
- assert.match(js,/R\.draw\(ctx,s\.profile/);assert.match(js,/airborne:s\.air>0/);assert.match(js,/braking:input\.brake/);assert.match(sw,/rider-arcade\.js\?v=4/);
+ assert.match(js,/R\.draw\(ctx,s\.profile/);assert.match(js,/airborne:s\.air>0/);assert.match(js,/braking:input\.brake/);assert.match(sw,/rider-arcade\.js\?v=5/);
 });
 
 test('acrobatic preview completes a full rotation between takeoff and landing',()=>{
