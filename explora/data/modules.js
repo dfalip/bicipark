@@ -218,6 +218,30 @@ export const biciparkModules = [
     enabled: true
   },
   {
+    id: "bike-adventure",
+    category: "games",
+    title: "Pedal Quest · Aventura arcade",
+    description: "Crea el teu personatge, recull la bicicleta, explora tres mons amb rampes i obstacles i passa pel taller per reparar-la o millorar-la.",
+    href: "../bike-adventure/",
+    icon: "🌄",
+    status: "Nou joc",
+    statusType: "new",
+    tags: ["Aventura", "Arcade", "Personatges", "Salts", "Taller", "Mòbil"],
+    enabled: true
+  },
+  {
+    id: "bike-battle",
+    category: "games",
+    title: "Bike Battle · Duel de bicicletes",
+    description: "Enfronta't a un rival controlat per l'ordinador. Mou la bici, ajusta l'angle i la potència i encerta amb la trajectòria del projectil.",
+    href: "../bike-battle/",
+    icon: "🎯",
+    status: "Nou joc",
+    statusType: "new",
+    tags: ["Duel", "Estratègia", "Física", "CA · ES · EN · FR"],
+    enabled: true
+  },
+  {
     id: "roda-rumble",
     category: "games",
     title: "RodaRumble · Destrueix les torres",

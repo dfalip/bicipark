@@ -189,6 +189,7 @@
     const modalitat = getSelectBlock(sidebar, 'Modalitat');
     const dificultat = getSelectBlock(sidebar, 'Dificultat');
     const cards = findRouteCards(sidebar).map(parseCardData);
+    const liveRouteList = sidebar.querySelector('#llista-rutes');
 
     sidebar.innerHTML = '';
 
@@ -199,7 +200,7 @@
 
     const filterGroup1 = document.createElement('div');
     filterGroup1.className = 'bp-filter-group';
-    filterGroup1.innerHTML = `<label class="bp-filter-label">Modalitat</label>`;
+    filterGroup1.innerHTML = `<label for="modalitat" class="bp-filter-label">Modalitat</label>`;
     if (modalitat?.select) {
       modalitat.select.classList.add('bp-filter-select');
       filterGroup1.appendChild(modalitat.select);
@@ -208,7 +209,7 @@
 
     const filterGroup2 = document.createElement('div');
     filterGroup2.className = 'bp-filter-group';
-    filterGroup2.innerHTML = `<label class="bp-filter-label">Dificultat</label>`;
+    filterGroup2.innerHTML = `<label for="dificultat" class="bp-filter-label">Dificultat</label>`;
     if (dificultat?.select) {
       dificultat.select.classList.add('bp-filter-select');
       filterGroup2.appendChild(dificultat.select);
@@ -234,9 +235,11 @@
     ];
 
     const sourceCards = cards.length ? cards : fallbackCards;
-    sourceCards.slice(0, 3).forEach((card, index) => {
-      list.appendChild(buildCard(card, accents[index] || 'bp-accent-green'));
-    });
+    if (liveRouteList) { list.appendChild(liveRouteList); } else {
+      sourceCards.slice(0, 3).forEach((card, index) => {
+        list.appendChild(buildCard(card, accents[index] || 'bp-accent-green'));
+      });
+    }
     sidebar.appendChild(list);
 
     const allRoutes = document.createElement('a');
@@ -404,7 +407,7 @@
   function applyFeaturedFilter(select) {
     const sidebar = document.querySelector(".bp-proposal-a-sidebar");
     const list = sidebar?.querySelector(".bp-featured-list");
-    if (!sidebar || !list || !select) return;
+    if (!sidebar || !list || !select || list.querySelector("#llista-rutes")) return;
 
     const selected = select.options[select.selectedIndex];
     const selectedKey = key(selected?.textContent || select.value);

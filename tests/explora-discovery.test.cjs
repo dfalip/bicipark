@@ -45,3 +45,13 @@ test('The home page exposes the arcade mission hub without hiding the bicycle ma
  const hub=read('explora/index.html');
  assert.match(hub,/id="playMissions"/);
 });
+
+test('Bike Battle is discoverable on the home page and in the playable games catalog',async()=>{
+  const {biciparkModules}=await load();
+  const battle=biciparkModules.find(item=>item.id==='bike-battle');
+  assert.equal(battle.category,'games');
+  assert.equal(battle.enabled,true);
+  assert.equal(battle.href,'../bike-battle/');
+  assert.match(read('index.html'),/href="\.\/bike-battle\/"/);
+  assert.match(read('bike-battle/index.html'),/href="\.\.\/explora\/\?category=games"/);
+});
