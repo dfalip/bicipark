@@ -63,10 +63,10 @@ function previewAvatar(t=performance.now()){
  for(let i=0;i<8;i++){const y=246+i*15;line(pc,0,y,460,y,'#b4d7ff13',1)}
  for(let i=-5;i<=5;i++)line(pc,230+i*38,246,230+i*92,340,'#b4d7ff16',1);
  const ride=previewMode!=='walk',trick=previewMode==='trick';
- const bounce=trick?-38*Math.abs(Math.sin(sec*1.6)):0,rot=trick?Math.sin(sec*1.6)*.23:0;
+ const stunt=trick?R.trickPreview(sec):{airborne:false,offset:0,rotation:0};
  ellipse(pc,230,301,ride?113:50,10,'#09162daa');
- pc.save();pc.translate(230,ride?245+bounce:292);pc.scale(trick?1.95:ride?2.16:2.44,trick?1.95:ride?2.16:2.44);if(ride){pc.rotate(rot);bikeDraw(pc,'#49a9ef',phase);}
- R.draw(pc,p,phase,ride?'ride':'walk',1,{moving:true,accelerating:ride,airborne:trick,speed:ride?160:60});pc.restore();
+ pc.save();pc.translate(230,ride?(trick?250:245)+stunt.offset:292);const scale=trick?1.65:ride?2.16:2.44;pc.scale(scale,scale);if(ride){if(trick){pc.translate(0,-39);pc.rotate(stunt.rotation);pc.translate(0,39)}bikeDraw(pc,'#49a9ef',phase);}
+ R.draw(pc,p,phase,ride?'ride':'walk',1,{moving:true,accelerating:ride,airborne:stunt.airborne,speed:ride?160:60});pc.restore();
  label(pc,'PEDAL QUEST',18,24,'#c8dfff',13,'left');label(pc,'ARCADE 3D · ESTUDI DEL PERSONATGE',18,40,'#8fbadf',9,'left');
  label(pc,previewMode==='walk'?'A PEU':trick?'ACROBÀCIA':'AMB BICICLETA',442,24,'#ffe27b',10,'right');
 }
