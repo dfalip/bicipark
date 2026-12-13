@@ -218,6 +218,18 @@ export const biciparkModules = [
     enabled: true
   },
   {
+    id: "cosmic-pedal",
+    category: "games",
+    title: "Cosmic Pedal · Defensa orbital",
+    description: "Pilota una bicicleta orbital: derrota drons amb trajectòries diferents, recull càpsules, activa la Polswave i supera caps de sector.",
+    href: "../cosmic-pedal/",
+    icon: "🪐",
+    status: "Nou arcade",
+    statusType: "new",
+    tags: ["Espai", "Arcade", "Onades", "Reflexos", "Mòbil"],
+    enabled: true
+  },
+  {
     id: "bike-adventure",
     category: "games",
     title: "Pedal Quest · Aventura arcade",
