@@ -30,7 +30,7 @@ test('All linked playable games exist and have unique IDs',async()=>{
   assert.equal(new Set(biciparkModules.map(item=>item.id)).size,biciparkModules.length);
   assert.ok(moduleCategories.some(item=>item.id==='games'));
   for(const item of games){
-    const file=path.resolve(hub,item.href);
+    const file=path.resolve(hub,item.href.split(/[?#]/)[0]);
     const html=file.endsWith('.html') ? file : path.join(file,'index.html');
     assert.ok(fs.existsSync(html),'Missing playable page: '+item.id);
   }
@@ -54,4 +54,11 @@ test('Bike Battle is discoverable on the home page and in the playable games cat
   assert.equal(battle.href,'../bike-battle/');
   assert.match(read('index.html'),/href="\.\/bike-battle\/"/);
   assert.match(read('bike-battle/index.html'),/href="\.\.\/explora\/\?category=games"/);
+});
+test('every Block Ride mode is individually discoverable with its own direct link',async()=>{
+ const {biciparkModules}=await load();
+ for(const mode of ['blocks','cargo','rider','beat']){
+  const entry=biciparkModules.find(m=>m.href==='../block-ride-lab/?demo='+mode);
+  assert(entry&&entry.enabled&&entry.category==='games',mode);
+ }
 });

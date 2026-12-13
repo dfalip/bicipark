@@ -143,3 +143,13 @@ test('A crashed run cannot earn the clean-run challenge',()=>{
     assert.ok(medals.includes('finish'));
   }finally{h.dom.window.close();}
 });
+test('pause and focus loss freeze the clock and position, and resume releases held controls',()=>{
+ const h=setup();try{
+  h.$('playButton').click();h.key('keydown','ArrowRight');h.frame(0);h.frame(30);
+  h.w.dispatchEvent(new h.w.Event('blur'));const {game}=h.w.__rideForTest(),snapshot=JSON.stringify(game);
+  assert.equal(h.$('pauseButton').getAttribute('aria-pressed'),'true');
+  h.frame(500);h.frame(1000);assert.equal(JSON.stringify(game),snapshot);
+  h.$('pauseButton').click();assert.equal(h.$('pauseButton').getAttribute('aria-pressed'),'false');assert.equal(h.w.__rideForTest().keys.size,0);
+  h.key('keydown','ArrowRight');h.frame(1016);h.frame(1032);assert.notEqual(JSON.stringify(game),snapshot);
+ }finally{h.dom.window.close();}
+});

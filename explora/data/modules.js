@@ -230,6 +230,54 @@ export const biciparkModules = [
     enabled: true
   },
   {
+    id: "pedal-blocks",
+    category: "games",
+    title: "Pedal Blocks",
+    description: "Completa files de peces geomètriques des de la bicicleta. A mesura que avances, tens menys temps per construir.",
+    href: "../block-ride-lab/?demo=blocks",
+    icon: "🧩",
+    status: "Nou joc",
+    statusType: "new",
+    tags: ["Peces", "Estratègia", "Construcció", "Mòbil"],
+    enabled: true
+  },
+  {
+    id: "cargo-bike-puzzle",
+    category: "games",
+    title: "CargoBike Puzzle",
+    description: "Recull quatre paquets, encaixa’ls i reparteix el pes abans de fer l’entrega.",
+    href: "../block-ride-lab/?demo=cargo",
+    icon: "📦",
+    status: "Nou joc",
+    statusType: "new",
+    tags: ["Lògica", "Repartiment", "Càrrega", "Mòbil"],
+    enabled: true
+  },
+  {
+    id: "block-rider",
+    category: "games",
+    title: "Block Rider",
+    description: "Pedala per una pista suspesa, construeix ponts, salta i arriba a la meta.",
+    href: "../block-ride-lab/?demo=rider",
+    icon: "🌉",
+    status: "Nou joc",
+    statusType: "new",
+    tags: ["Plataformes", "Acrobàcies", "Ponts", "Mòbil"],
+    enabled: true
+  },
+  {
+    id: "pedal-beat",
+    category: "games",
+    title: "Pedal Beat",
+    description: "Canvia de carril al ritme, encadena combos i aconsegueix medalles de precisió.",
+    href: "../block-ride-lab/?demo=beat",
+    icon: "🎵",
+    status: "Nou joc",
+    statusType: "new",
+    tags: ["Ritme", "Reflexos", "Combos", "Mòbil"],
+    enabled: true
+  },
+  {
     id: "cosmic-pedal",
     category: "games",
     title: "Cosmic Pedal · Defensa orbital",

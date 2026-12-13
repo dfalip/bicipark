@@ -10,3 +10,8 @@ test('AI movement reacts to separation without violating turn or budget',()=>{co
 
 
 test('impact feedback records actual terrain contact and resets on next shot',()=>{const s=E.create();E.fire(s,10,10);for(let i=0;i<1200&&s.shot;i++)E.tick(s,1/60);assert.ok(s.impact);assert.ok(Number.isFinite(s.impact.x)&&Number.isFinite(s.impact.y));assert.ok(s.impact.damage>=0);E.fire(s,10,10);assert.equal(s.impact,null);});
+test('the cached preview source predicts exact physical impact without mutating a duel',()=>{
+ const s=E.create(),before=JSON.stringify(s),p=E.predict(s,45,75);assert(p.points.length>0);assert.equal(JSON.stringify(s),before);
+ E.fire(s,45,75);for(let i=0;i<300&&s.shot;i++)E.tick(s,.035);
+ assert.deepEqual(p.impact,s.impact);
+});
