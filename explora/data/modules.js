@@ -218,6 +218,18 @@ export const biciparkModules = [
     enabled: true
   },
   {
+    id: "block-ride-lab",
+    category: "games",
+    title: "Block Ride Lab · 4 demos",
+    description: "Quatre proves originals de bicicletes i peces geomètriques: Pedal Blocks, CargoBike Puzzle, Block Rider i Pedal Beat.",
+    href: "../block-ride-lab/",
+    icon: "🧱",
+    status: "Demos jugables",
+    statusType: "development",
+    tags: ["Peces", "Lògica", "Ritme", "Plataformes", "Mòbil"],
+    enabled: true
+  },
+  {
     id: "cosmic-pedal",
     category: "games",
     title: "Cosmic Pedal · Defensa orbital",
