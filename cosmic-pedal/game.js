@@ -71,7 +71,7 @@ function clear(){keys.clear();held.clear();drag=null;queuedPulse=false;document.
 function overlay(title,description,button,kicker,recap=''){$('title').textContent=title;$('description').textContent=description;$('start').textContent=button;$('kicker').textContent=kicker;$('recap').textContent=recap;$('restart').hidden=mode!=='paused';$('overlay').hidden=false}
 function begin(){game=E.start((Date.now()^Math.random()*0xffffffff)>>>0);newRecord=false;mode='playing';prior=0;lastWave=0;particles.length=0;clear();$('overlay').hidden=true;notice('ONADA 1');beep(520,.13);canvas.focus();hud()}
 function pause(){if(mode==='playing'){mode='paused';clear();overlay('PAUSA','La ciutat t’espera.','Continua la partida','PARADA TÈCNICA');hud()}else if(mode==='paused'){mode='playing';prior=0;$('overlay').hidden=true;canvas.focus();hud()}}
-function end(){saveBest();mode='over';clear();overlay('MISSIÓ ACABADA',newRecord?'Nou rècord personal!':'Torna a l’òrbita i supera el teu rècord.','Torna a jugar','FINAL DE PARTIDA',game.score.toLocaleString('ca-ES')+' punts · Onada '+game.wave+' · '+game.kills+' drons');hud();$('start').focus()}
+function end(){saveBest();mode='over';clear();overlay('MISSIÓ ACABADA',newRecord?'Nou rècord personal!':'Torna a l’òrbita i supera el teu rècord.','Torna a jugar','FINAL DE PARTIDA',game.score.toLocaleString('ca-ES')+' punts · Onada '+game.wave+' · '+game.kills+' drons · '+Math.round(100*game.landed/Math.max(1,game.shots))+'% precisió');hud();$('start').focus()}
 function loop(t){requestAnimationFrame(loop);const dt=Math.min(.035,Math.max(0,(t-(prior||t))/1000));prior=t;visualTime+=mode==='paused'?0:dt;
  if(mode==='playing'){
  const has=k=>keys.has(k)||[...held.values()].includes(k);

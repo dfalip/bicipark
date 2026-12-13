@@ -152,3 +152,12 @@ test('Optional procedural sound can be toggled without needing AudioContext or n
     assert.equal(h.$('soundToggle').getAttribute('aria-pressed'),'false');
   }finally{h.dom.window.close();}
 });
+test('a projectile is paused on focus loss and resumes at the same position',()=>{
+ const h=createHarness();try{
+  h.$('fireButton').click();h.frame(0);h.frame(30);
+  h.w.dispatchEvent(new h.w.Event('blur'));const game=h.w.__gameForTest(),snap=JSON.stringify(game);
+  assert.equal(h.$('pauseButton').getAttribute('aria-pressed'),'true');
+  assert(h.$('turboButton').disabled);h.frame(400);h.frame(800);assert.equal(JSON.stringify(game),snap);
+  h.$('pauseButton').click();h.frame(816);h.frame(832);assert.notEqual(JSON.stringify(game),snap);
+ }finally{h.dom.window.close();}
+});

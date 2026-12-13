@@ -42,3 +42,18 @@ test('Bike Battle leaves focused native controls to the browser', () => {
   });
   assert.equal(prevented, true, 'gameplay shortcut should still work outside controls');
 });
+test('Bike Battle pause prevents motion and returns control on resume',()=>{
+ const {JSDOM}=require('jsdom');
+ const root=path.join(__dirname,'../bike-battle');
+ const dom=new JSDOM(fs.readFileSync(path.join(root,'index.html'),'utf8'),{url:'https://www.bicipark.com/bike-battle/',runScripts:'outside-only'});
+ try{
+  const w=dom.window,grad={addColorStop(){}},ctx=new Proxy({createLinearGradient(){return grad}},{get(o,k){return k in o?o[k]:()=>{}},set(o,k,v){o[k]=v;return true}});
+  w.HTMLCanvasElement.prototype.getContext=()=>ctx;
+  let frame;w.requestAnimationFrame=fn=>{frame=fn;return 1};
+  w.eval(fs.readFileSync(path.join(root,'engine.js'),'utf8'));w.eval(fs.readFileSync(path.join(root,'game.js'),'utf8'));
+  const $=id=>w.document.getElementById(id);
+  $('fire').click();frame(0);frame(30);w.dispatchEvent(new w.Event('blur'));assert.equal($('pause').getAttribute('aria-pressed'),'true');
+  const text=$('hud').textContent;frame(2000);frame(4000);assert.equal($('hud').textContent,text);
+  $('pause').click();assert.equal($('pause').getAttribute('aria-pressed'),'false');frame(4020);assert.notEqual($('hud').textContent,text);
+ }finally{dom.window.close()}
+});
