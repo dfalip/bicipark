@@ -43,7 +43,7 @@ function horizonInit(s){Object.assign(s,{d:0,length:2400,x:0,speed:35,gear:1,rou
 function towerInit(s){s.p=bike(s,110,480);s.p.vy=0;s.platforms=[];for(let i=0;i<13;i++){const x=i===0?55:clamp(85+(i%2?310:60)+Math.sin(i*1.7)*95,30,710);s.platforms.push({x,y:500-i*105,w:i===0?240:195,dx:i%3===0&&i>0?45:0,base:x,tool:i>0,taken:false})}s.camera=0;s.ground=true;s.high=0;s.checkpoint=0;s.tools=0}
 function poloInit(s){s.p=bike(s,210,270);s.p.angle=Math.PI/2;s.ally=bike(s,275,120);s.enemies=[bike(s,740,150),bike(s,780,385)];s.ball={x:480,y:270,vx:0,vy:0};s.for=0;s.against=0;s.remaining=75;s.lastKick=0}
 function duelInit(s){Object.assign(s,{x:170,speed:110,y:0,vy:0,angle:0,turn:0,air:false,stamina:100,tricks:0,opponent:0,remaining:45,nextAI:2,ramps:[190,445,695]});}
-function cosmicInit(s){s.p=bike(s,480,455);s.energy=100;s.objects=[];s.pulses=[];s.rescued=0;s.sector=1;s.spawn=.25;s.since=0;s.boss=0}
+function cosmicInit(s){s.effects=[];s.p=bike(s,480,455);s.energy=100;s.objects=[];s.pulses=[];s.rescued=0;s.sector=1;s.spawn=.25;s.since=0;s.boss=0}
 function gravityInit(s){s.p=bike(s,480,270);s.home={x:480,y:270};s.parts=[];for(let i=0;i<10;i++){const a=i/10*Math.PI*2,r=180+range(s,0,35);s.parts.push({x:480+Math.cos(a)*r*1.65,y:270+Math.sin(a)*r,taken:false})}s.rocks=[];for(let i=0;i<7;i++){s.rocks.push({x:range(s,20,940),y:range(s,20,520),vx:range(s,-36,36),vy:range(s,-35,35),r:range(s,19,33)})}s.collected=0;s.remaining=80}
 const ROWS=5,COLS=7,BX=190,BY=50,BS=82;
 function boardPoint(x,y){return {x:BX+x*BS+BS/2,y:BY+y*BS+BS/2}}
@@ -99,15 +99,16 @@ function stepDuel(s,i,dt){s.remaining=Math.max(0,45-s.t);s.speed=clamp(s.speed+(
  if(s.t>=s.nextAI){s.opponent+=75+Math.floor(rnd(s)*70);s.nextAI+=2.6}
  if(!s.remaining){s.status=s.score>s.opponent?'win':'over'}
 }
+function cosmicFX(s,type,x,y,color,size){if(!s.effects)s.effects=[];s.effects.push({type,x,y,color,size});if(s.effects.length>90)s.effects.shift();if(type==='burst'||type==='boss'||type==='spark')s.events.push(type)}
 function stepCosmic(s,i,dt){moveRect(s.p,i,dt,235,30,930,40,510);s.energy=clamp(s.energy+9*dt,0,100);s.spawn-=dt;if(s.spawn<=0&&s.rescued<12){const kind=s.since%4===0?'beacon':s.since%7===0?'energy':'drone';s.objects.push({x:range(s,70,890),y:-35,kind,vy:range(s,70,115)+s.sector*20,phase:range(s,0,7),hp:kind==='drone'&&s.sector===3?2:1});s.since++;s.spawn=Math.max(.7,1.2-s.sector*.12)}
- for(const o of s.objects){o.y+=o.vy*dt;if(o.kind==='drone')o.x=clamp(o.x+Math.sin(s.t*3+o.phase)*36*dt,20,940);if(distance(o,s.p)<31){if(o.kind==='beacon'){o.dead=true;s.rescued++;s.score+=120;tell(s,'Balisa rescatada!')}else if(o.kind==='energy'){o.dead=true;s.energy=100;tell(s,'Bateria plena!')}else if(s.inv<=0){o.dead=true;fail(s,'Dron') }}}
- for(const q of s.pulses){q.r+=440*dt;q.life-=dt;for(const o of s.objects)if(o.kind==='drone'&&!o.dead&&distance(q,o)<q.r&&distance(q,o)>q.r-35&&!q.hit.includes(o)){q.hit.push(o);o.hp--;if(o.hp<=0){o.dead=true;s.score+=45}}}
+ for(const o of s.objects){o.y+=o.vy*dt;if(o.kind==='drone')o.x=clamp(o.x+Math.sin(s.t*3+o.phase)*36*dt,20,940);if(distance(o,s.p)<31){if(o.kind==='beacon'){o.dead=true;s.rescued++;s.score+=120;tell(s,'Balisa rescatada!')}else if(o.kind==='energy'){o.dead=true;s.energy=100;tell(s,'Bateria plena!')}else if(s.inv<=0){o.dead=true;cosmicFX(s,'burst',o.x,o.y,'#ff8a76',29);cosmicFX(s,'hit',s.p.x,s.p.y,'#ff668f',32);fail(s,'Dron') }}}
+ for(const q of s.pulses){q.r+=440*dt;q.life-=dt;for(const o of s.objects)if(o.kind==='drone'&&!o.dead&&distance(q,o)<q.r&&distance(q,o)>q.r-35&&!q.hit.includes(o)){q.hit.push(o);o.hp--;if(o.hp<=0){o.dead=true;s.score+=45;cosmicFX(s,'burst',o.x,o.y,'#ff9b8a',29)}else cosmicFX(s,'spark',o.x,o.y,'#ffad90',13)}}
  s.pulses=s.pulses.filter(q=>q.life>0);s.objects=s.objects.filter(o=>!o.dead&&o.y<595);
  if(s.rescued>=12){
   if(!s.boss){s.boss=5;s.guardian={x:480,y:125,phase:0};s.objects=s.objects.filter(o=>o.kind!=='drone');s.energy=100;tell(s,'Guardià orbital! Apropa-t’hi i activa polsos')}
   const g=s.guardian;g.x=480+Math.sin(s.t*1.8)*250;g.y=130+Math.sin(s.t*.9)*38;
-  for(const q of s.pulses)if(!q.bossHit&&distance(q,g)<q.r+40){q.bossHit=true;s.boss--;s.score+=80;tell(s,'Guardià: '+Math.max(0,s.boss)+'/5');if(s.boss<=0){win(s);break}}
-  if(distance(g,s.p)<65)fail(s,'Guardià');
+  for(const q of s.pulses)if(!q.bossHit&&distance(q,g)<q.r+40){q.bossHit=true;s.boss--;s.score+=80;tell(s,'Guardià: '+Math.max(0,s.boss)+'/5');if(s.boss<=0){cosmicFX(s,'boss',g.x,g.y,'#ff8c9e',72);s.guardian=null;win(s);break}else cosmicFX(s,'spark',g.x,g.y,'#fcb6bf',19)}
+  if(s.status==='play'&&distance(g,s.p)<65&&s.inv<=0){cosmicFX(s,'hit',s.p.x,s.p.y,'#ff668f',32);fail(s,'Guardià')}
  }else{const n=1+Math.floor(s.rescued/4);if(n!==s.sector){s.sector=n;tell(s,'Sector '+n);s.energy=100}}
  if(s.t>135&&s.status==='play'){s.status='over';tell(s,'Fi de l’expedició','bad')}
 }
@@ -148,5 +149,5 @@ function stats(s){switch(s.id){
  case'blocks':return ['XARXA',s.level+'/3','GIRS',s.turns,'TEMPS',Math.ceil(s.remaining)+' s'];
  case'beat':return ['ENCERTS',s.hits+'/40','COMBO','×'+s.combo,'TEMPS',Math.ceil(s.remaining)+' s'];
 }}
-return {W,H,G,create,step,act,selectCell,stats,clamp,curve,distance,connected,rotateMask,boardPoint,cellPoint,MX,MY,CELL,OX,OY,ROWS,COLS,BX,BY,BS};
+return {W,H,G,cosmicFX,create,step,act,selectCell,stats,clamp,curve,distance,connected,rotateMask,boardPoint,cellPoint,MX,MY,CELL,OX,OY,ROWS,COLS,BX,BY,BS};
 });

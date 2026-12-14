@@ -10,7 +10,7 @@ const TYPES={
 };
 function random(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296}
 function create(seed=1){return {seed:seed>>>0,status:'playing',wave:1,score:0,lives:MAX_LIVES,charge:70,combo:0,comboTime:0,kills:0,shots:0,landed:0,time:0,waveTime:0,intermission:0,fireDelay:0,enemyDelay:2.5,boost:0,invuln:0,flash:0,pulseTime:0,player:{x:W/2,y:H-83,r:19,vx:0,vy:0},enemies:[],shotsFired:[],hazards:[],pickups:[],events:[],nextId:1}}
-function emit(s,type,x,y,color){s.events.push({type,x,y,color});if(s.events.length>100)s.events.shift()}
+function emit(s,type,x,y,color,size){s.events.push({type,x,y,color,size});if(s.events.length>100)s.events.shift()}
 function drone(s,type,x,y,i){const a=TYPES[type];return {id:s.nextId++,type,x,y,baseX:x,baseY:y,r:a.r,hp:a.hp,maxHp:a.hp,phase:i*.83,speed:a.speed,color:a.color}}
 function spawn(s){
  s.enemies=[];s.hazards=[];s.shotsFired=[];s.waveTime=0;s.enemyDelay=1.9;s.status='playing';
@@ -21,9 +21,9 @@ function spawn(s){
 function start(seed){const s=create(seed);spawn(s);return s}
 const hit=(a,b,r=0)=>Math.hypot(a.x-b.x,a.y-b.y)<a.r+b.r+r;
 function fire(s){if(s.fireDelay>0)return false;const p=s.player;const twin=s.boost>0;for(const dx of twin?[-15,15]:[0]){s.shotsFired.push({x:p.x+dx,y:p.y-20,vx:dx*1.8,vy:-590,r:4});s.shots++}s.fireDelay=twin?.12:.19;emit(s,'fire',p.x,p.y-19,'#aaffec');return true}
-function pulse(s){if(s.status!=='playing'||s.charge<99.999||s.pulseTime>0)return false;s.charge=0;s.pulseTime=.75;s.invuln=Math.max(s.invuln,1.15);s.hazards=[];emit(s,'pulse',s.player.x,s.player.y,'#a1fdf3');return true}
-function damage(s){if(s.status!=='playing'||s.invuln>0)return false;s.lives--;s.combo=0;s.comboTime=0;s.invuln=2;s.flash=.28;emit(s,'hit',s.player.x,s.player.y,'#ff668f');if(s.lives<=0){s.lives=0;s.status='gameover';emit(s,'end',s.player.x,s.player.y,'#ff668f')}return true}
-function kill(s,e){s.combo=Math.min(12,s.combo+1);s.comboTime=2.7;s.score+=Math.round(TYPES[e.type].value*(1+(s.combo-1)*.1));s.kills++;s.charge=clamp(s.charge+7,0,100);emit(s,'burst',e.x,e.y,e.color);
+function pulse(s){if(s.status!=='playing'||s.charge<99.999||s.pulseTime>0)return false;s.charge=0;s.pulseTime=.75;s.invuln=Math.max(s.invuln,1.15);for(const b of s.hazards.slice(0,24))emit(s,'intercept',b.x,b.y,b.color||'#96e9ff',10);s.hazards=[];emit(s,'pulse',s.player.x,s.player.y,'#a1fdf3');return true}
+function damage(s){if(s.status!=='playing'||s.invuln>0)return false;s.lives--;s.combo=0;s.comboTime=0;s.invuln=2;s.flash=.28;emit(s,'hit',s.player.x,s.player.y,'#ff668f');if(s.lives<=0){s.lives=0;s.status='gameover';emit(s,'end',s.player.x,s.player.y,'#ff668f',52)}return true}
+function kill(s,e){s.combo=Math.min(12,s.combo+1);s.comboTime=2.7;s.score+=Math.round(TYPES[e.type].value*(1+(s.combo-1)*.1));s.kills++;s.charge=clamp(s.charge+7,0,100);emit(s,e.type==='boss'?'boss':'burst',e.x,e.y,e.color,e.type==='boss'?76:e.r*1.35);
  if(s.kills%5===0){const type=['twin','energy','repair'][Math.floor(s.kills/5-1)%3];s.pickups.push({x:e.x,y:e.y,type,r:13,vy:102});}
 }
 function collect(s,p){if(p.type==='twin')s.boost=10;else if(p.type==='repair')s.lives=Math.min(MAX_LIVES,s.lives+1);else s.charge=100;s.score+=50;emit(s,'pickup',p.x,p.y,'#ffe08a')}
@@ -43,11 +43,11 @@ function step(s,input={},dt=1/60){
   else {const swing=e.type==='striker'?63:34;const dive=e.type==='striker'?Math.pow(Math.max(0,Math.sin(s.waveTime*.65+e.phase)),4)*72:0;e.x=clamp(e.baseX+Math.sin(s.waveTime*(e.type==='striker'?1.65:.9)+e.phase)*swing,25,W-25);e.y=e.baseY+s.waveTime*e.speed*.34*fast+dive;}
  }
  s.enemyDelay-=dt;if(s.enemyDelay<=0&&s.enemies.length){const visible=s.enemies.filter(e=>e.y>35&&e.y<H-150),boss=visible.find(e=>e.type==='boss');const active=boss&&random(s)<.55?boss:visible[Math.floor(random(s)*visible.length)];if(active)enemyFire(s,active);s.enemyDelay=Math.max(.30,1.22-s.wave*.065)*(.75+random(s)*.5);}
- for(const b of s.shotsFired){b.x+=b.vx*dt;b.y+=b.vy*dt;for(const e of s.enemies){if(e.hp>0&&!b.dead&&hit(b,e)){b.dead=true;e.hp--;s.landed++;emit(s,'spark',b.x,b.y,e.color);if(e.hp===0)kill(s,e);break}}}
+ for(const b of s.shotsFired){b.x+=b.vx*dt;b.y+=b.vy*dt;for(const e of s.enemies){if(e.hp>0&&!b.dead&&hit(b,e)){b.dead=true;e.hp--;s.landed++;if(e.hp===0)kill(s,e);else emit(s,'spark',b.x,b.y,e.color,e.type==='boss'?18:12);break}}}
  s.shotsFired=s.shotsFired.filter(b=>!b.dead&&b.y> -30&&b.x> -20&&b.x<W+20);
  for(const b of s.hazards){b.x+=b.vx*dt;b.y+=b.vy*dt;if(hit(b,p)){b.dead=true;damage(s)}}
  s.hazards=s.hazards.filter(b=>!b.dead&&b.y<H+30&&b.x>-40&&b.x<W+40);
- for(const e of s.enemies){if(e.hp>0&&(hit(e,p)||e.y>H-15)){e.hp=0;damage(s);emit(s,'burst',e.x,e.y,e.color)}}
+ for(const e of s.enemies){if(e.hp>0&&(hit(e,p)||e.y>H-15)){e.hp=0;damage(s);emit(s,e.type==='boss'?'boss':'burst',e.x,e.y,e.color,e.type==='boss'?76:e.r*1.35)}}
  s.enemies=s.enemies.filter(e=>e.hp>0);
  movePickups(s,dt);
  if(!s.enemies.length&&s.status==='playing'){s.status='intermission';s.intermission=2.1;s.score+=s.wave*150;s.hazards=[];s.shotsFired=[];emit(s,'clear',W/2,H/2,'#c3f88f')}
