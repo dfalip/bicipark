@@ -458,6 +458,18 @@ export const biciparkModules = [
     enabled: true
   },
   {
+    id: "pedal-estellar",
+    category: "games",
+    title: "Pedal Estel·lar · L’aventura de Nura",
+    description: "Pedala, salta i vola per tres escenaris nocturns. Recull fragments de llum i encén el portal d’aurora.",
+    href: "../pedal-estellar/",
+    icon: "✨",
+    status: "Demo arcade",
+    statusType: "new",
+    tags: ["Aventura", "Arcade", "Vol", "Mòbil"],
+    enabled: true
+  },
+  {
     id: "cosmic-pedal",
     category: "games",
     title: "Cosmic Pedal · Defensa orbital",
