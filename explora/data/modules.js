@@ -461,10 +461,10 @@ export const biciparkModules = [
     id: "pedal-estellar",
     category: "games",
     title: "Pedal Estel·lar · L’aventura de Nura",
-    description: "Pedala, salta i vola per tres escenaris nocturns. Recull fragments de llum i encén el portal d’aurora.",
+    description: "Pedala, salta i vola per tres escenaris nocturns o explora lliurement el Districte Aurora amb missions, persecucions i taller.",
     href: "../pedal-estellar/",
     icon: "✨",
-    status: "Demo arcade",
+    status: "Arcade 2.0",
     statusType: "new",
     tags: ["Aventura", "Arcade", "Vol", "Mòbil"],
     enabled: true

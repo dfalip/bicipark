@@ -21,14 +21,14 @@ function levelState(s,index){
  s.p={x:106,y:floorY(l,106),vx:0,vy:0,grounded:true,flying:false,angle:0};s.inv=.75;s.upLatch=false;s.airTime=0;
  add(s,'level',l.name+' · '+l.subtitle);
 }
-function create(){const s={status:'play',score:0,lives:MAX_LIVES,totalFragments:0,rings:0,t:0,events:[],notice:'',noticeTime:0};levelState(s,0);return s}
+function create(profile={}){const s={profile,status:'play',score:0,lives:MAX_LIVES,totalFragments:0,rings:0,t:0,events:[],notice:'',noticeTime:0};levelState(s,0);return s}
 function respawn(s){const l=LEVELS[s.level];s.p.x=s.checkpoint;s.p.y=floorY(l,s.checkpoint);s.p.vx=0;s.p.vy=0;s.p.grounded=true;s.p.flying=false;s.energy=Math.max(65,s.energy);s.inv=2;s.airTime=0}
 function hurt(s,msg,fall=false){if(s.status!=='play'||(!fall&&s.inv>0))return false;s.lives--;s.inv=1.6;add(s,'hit',msg+' · −1 vida');if(s.lives<=0){s.status='over';s.lives=0;s.p.flying=false;add(s,'end','El viatge s’ha aturat. Torna-ho a provar!')}else if(fall)respawn(s);else{s.p.vx*=.35;s.p.vy=-180;s.p.grounded=false;s.p.flying=false}return true}
 function dronePos(o,t){return {x:o.x+Math.sin(t*1.2+o.phase)*60,y:o.y+Math.cos(t*1.8+o.phase)*35}}
 function step(s,i={},dt=1/60){
  if(s.status!=='play'||!Number.isFinite(dt)||dt<=0)return;dt=Math.min(.05,dt);s.t+=dt;s.elapsedLevel+=dt;s.inv=Math.max(0,s.inv-dt);s.noticeTime=Math.max(0,s.noticeTime-dt);s.gateDelay=Math.max(0,s.gateDelay-dt);
  const p=s.p,l=LEVELS[s.level],dir=Number(!!i.right)-Number(!!i.left),oldY=p.y,wasGround=p.grounded;
- p.vx=dir?clamp(p.vx+dir*550*dt,-225,310):p.vx*Math.pow(.055,dt);
+ p.vx=dir?clamp(p.vx+dir*550*dt,-225-(Number(s.profile?.speed)||0)*15,310+(Number(s.profile?.speed)||0)*30):p.vx*Math.pow(.055,dt);
  if(Math.abs(p.vx)<1)p.vx=0;
  p.x=clamp(p.x+p.vx*dt,35,l.length-28);
  const g=ground(l,p.x);
@@ -36,7 +36,7 @@ function step(s,i={},dt=1/60){
  s.upLatch=!!i.up;
  if(g===null&&p.grounded){p.grounded=false;p.vy=0}
  const lift=!!i.fly&&s.energy>0&&!i.down;
- if(lift){if(p.grounded){p.grounded=false;p.vy=-235;add(s,'lift')}p.flying=true;s.energy=Math.max(0,s.energy-dt*(i.up?29:22));p.vy=clamp(p.vy-(i.up?1125:950)*dt+750*dt,-250,340)}
+ if(lift){if(p.grounded){p.grounded=false;p.vy=-235;add(s,'lift')}p.flying=true;s.energy=Math.max(0,s.energy-dt*((i.up?29:22)-Math.min(2,Math.max(0,Number(s.profile?.flight)||0))*5));p.vy=clamp(p.vy-(i.up?1125:950)*dt+750*dt,-250,340)}
  else {p.flying=false;if(p.grounded)s.energy=Math.min(100,s.energy+dt*21);else p.vy=clamp(p.vy+(i.down?1330:790)*dt,-460,650)}
  if(!p.grounded){p.y+=p.vy*dt;s.airTime+=dt;if(p.y<81){p.y=81;p.vy=Math.max(0,p.vy)}
   if(g!==null&&p.y>=g&&p.vy>=0&&oldY<=g+28){p.y=g;p.vy=0;p.grounded=true;if(s.airTime>1.6&&!wasGround){s.score+=Math.min(80,Math.floor(s.airTime*16));add(s,'land','Aterratge suau!')}s.airTime=0}
