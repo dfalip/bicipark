@@ -278,6 +278,54 @@ export const biciparkModules = [
     enabled: true
   },
   {
+    id: "velo-express",
+    category: "games",
+    title: "Velo Express · Missatgeria urbana",
+    description: "Entrega paquets a les parades del barri, accelera i esquiva els obstacles.",
+    href: "../retro-arcade/?game=express",
+    icon: "🚲",
+    status: "Nou arcade",
+    statusType: "new",
+    tags: ["Arcade", "Repartiment", "Reflexos", "Mòbil"],
+    enabled: true
+  },
+  {
+    id: "bmx-flow",
+    category: "games",
+    title: "BMX Flow · Circuit de terra",
+    description: "Competeix amb tres rivals en dues voltes i encadena salts perfectes.",
+    href: "../retro-arcade/?game=bmx",
+    icon: "🏁",
+    status: "Nou arcade",
+    statusType: "new",
+    tags: ["Arcade", "BMX", "Curses", "Salts", "Mòbil"],
+    enabled: true
+  },
+  {
+    id: "ridge-rush",
+    category: "games",
+    title: "Ridge Rush · Descens MTB",
+    description: "Baixa dos quilòmetres de muntanya, passa les portes i evita les roques.",
+    href: "../retro-arcade/?game=ridge",
+    icon: "⛰️",
+    status: "Nou arcade",
+    statusType: "new",
+    tags: ["Arcade", "MTB", "Velocitat", "Descens", "Mòbil"],
+    enabled: true
+  },
+  {
+    id: "fruit-sprint",
+    category: "games",
+    title: "Fruit Sprint · Avituallament fresc",
+    description: "Talla fruita abans que caigui; omple cistelles per als ciclistes i evita les peces metàl·liques.",
+    href: "../retro-arcade/?game=fruit",
+    icon: "🍓",
+    status: "Nou arcade",
+    statusType: "new",
+    tags: ["Arcade", "Reflexos", "Combos", "Fruita", "Mòbil"],
+    enabled: true
+  },
+  {
     id: "cosmic-pedal",
     category: "games",
     title: "Cosmic Pedal · Defensa orbital",
