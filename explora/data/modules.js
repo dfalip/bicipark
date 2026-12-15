@@ -458,6 +458,18 @@ export const biciparkModules = [
     enabled: true
   },
   {
+    id: "neon-pursuit",
+    category: "games",
+    title: "Neon Pursuit · Shooter ciclista",
+    description: "Recorre un corredor futurista, dispara energia als drons, esquiva obstacles i supera tres caps finals.",
+    href: "../neon-pursuit/",
+    icon: "⚡",
+    status: "Demo arcade",
+    statusType: "new",
+    tags: ["Shooter", "Arcade", "Neó", "Mòbil"],
+    enabled: true
+  },
+  {
     id: "nyc-courier",
     category: "games",
     title: "NYC Courier · Missatger urbà",
