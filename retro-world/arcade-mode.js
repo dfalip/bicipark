@@ -85,7 +85,7 @@ function gravityStep(s,i,dt){timer(s,dt);const p=s.p;p.angle+=(Number(!!i.right)
  s.remaining=Math.max(0,80-s.t);if(s.collected===10&&distance(p,s.home)<49&&mag<85)win(s);else if(!s.remaining)s.status='over';
 }
 const FW=8,FH=12,FS=39,FX=324,FY=35,SHAPES=[[[0,0],[1,0]],[[0,0],[0,1],[1,1]],[[0,0],[1,0],[2,0]],[[0,0],[0,1]],[[0,0],[0,1],[1,0]]];
-function cargoPiece(s){const shape=SHAPES[Math.floor(rand(s)*SHAPES.length)].map(a=>a.slice());return {x:3,y:0,shape,color:1+Math.floor(rand(s)*4)}}
+function cargoPiece(s){if(!s.bag?.length){s.bag=SHAPES.map((_,i)=>i);for(let i=s.bag.length-1;i>0;i--){const j=Math.floor(rand(s)*(i+1));[s.bag[i],s.bag[j]]=[s.bag[j],s.bag[i]]}}const shape=SHAPES[s.bag.pop()].map(a=>a.slice());return {x:3,y:0,shape,color:1+Math.floor(rand(s)*4)}}
 function cargoFits(s,p){return p.shape.every(([a,b])=>{const x=p.x+a,y=p.y+b;return x>=0&&x<FW&&y>=0&&y<FH&&!s.cargo[y][x]})}
 function cargoLand(s){const p=s.piece;for(const [x,y] of p.shape)s.cargo[p.y+y][p.x+x]=p.color;let cleared=0;for(let j=FH-1;j>=0;j--)if(s.cargo[j].every(Boolean)){s.cargo.splice(j,1);s.cargo.unshift(Array(FW).fill(0));cleared++;j++}if(cleared){s.shipments+=cleared;s.score+=cleared*180+cleared*cleared*50;msg(s,cleared+' enviaments preparats!')}else s.score+=10;if(s.shipments>=6){win(s);return} s.piece=s.nextPiece;s.nextPiece=cargoPiece(s);if(!cargoFits(s,s.piece))s.status='over';s.fall=0}
 function cargoShift(s,dx,dy){const q={...s.piece,x:s.piece.x+dx,y:s.piece.y+dy};if(cargoFits(s,q)){s.piece=q;return true}return false}
