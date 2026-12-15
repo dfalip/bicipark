@@ -458,6 +458,18 @@ export const biciparkModules = [
     enabled: true
   },
   {
+    id: "penguin-pedal",
+    category: "games",
+    title: "Penguin Pedal · Vol sobre gel",
+    description: "Llança el pingüí ciclista per tres circuits, supera reptes, desbloqueja bicicletes i competeix per la màxima distància.",
+    href: "../penguin-pedal/",
+    icon: "🐧",
+    status: "Nou arcade",
+    statusType: "new",
+    tags: ["Arcade", "Distància", "Gel", "Mòbil"],
+    enabled: true
+  },
+  {
     id: "pedal-estellar",
     category: "games",
     title: "Pedal Estel·lar · L’aventura de Nura",
