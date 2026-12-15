@@ -15,15 +15,15 @@ function size(a){return {w:Math.max(...a.map(p=>p[0]))+1,h:Math.max(...a.map(p=>
 function rotate(a){const h=size(a).h;return a.map(([x,y])=>[h-1-y,x])}
 const grid=(cols,rows)=>Array.from({length:rows},()=>Array(cols).fill(0));
 function rand(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296}
-function piece(s){const type=Math.floor(rand(s)*shapes.length);return {cells:copy(shapes[type]),color:1+Math.floor(rand(s)*colors.length),type}}
+function piece(s){if(!s.bag?.length){s.bag=shapes.map((_,i)=>i);for(let i=s.bag.length-1;i>0;i--){const j=Math.floor(rand(s)*(i+1));[s.bag[i],s.bag[j]]=[s.bag[j],s.bag[i]]}}const type=s.bag.pop();return {cells:copy(shapes[type]),color:1+Math.floor(rand(s)*colors.length),type}}
 function base(mode,seed){return {mode,seed:seed>>>0,score:0,time:0,status:'play',notice:'',noticeTime:0,events:[],actionGap:0}}
 function notify(s,msg,type='good'){s.notice=msg;s.noticeTime=2.1;s.events.push(type)}
-function create(mode,seed=57){
+function create(mode,seed=57,daily=false){
  if(!modes[mode])mode='blocks';const s=base(mode,seed);
  if(mode==='blocks'){Object.assign(s,{board:grid(10,8),col:4,rows:0,placed:0,jump:0,fall:null,timer:12,level:1,piece:piece(s),next:piece(s)})}
  if(mode==='cargo'){Object.assign(s,{board:grid(6,4),lane:1,road:[],spawn:1,phase:'ride',pack:null,cx:0,cy:0,loaded:0,delivered:0,misses:0,drive:0}); s.road.push({lane:1,y:80,pack:piece(s)});}
  if(mode==='rider'){const gaps=[{x:530,w:2},{x:1090,w:3},{x:1750,w:4},{x:2430,w:2},{x:3090,w:3},{x:3760,w:4}].map((g,i)=>({...g,width:g.w*48,done:false,angle:i%2?0:1}));Object.assign(s,{x:100,v:0,air:0,vy:0,gaps,bridges:0,hearts:3,checkpoint:100,finish:4320,failFlash:0})}
- if(mode==='beat'){Object.assign(s,{lane:1,combo:0,bestCombo:0,hit:0,misses:0,mosaic:[],notes:Array.from({length:42},(_,i)=>({lane:(i*5+Math.floor(i/3))%3,at:2.8+i*.68,color:i%5+1,judged:false})),lastBeat:-1})}
+ if(mode==='beat'){Object.assign(s,{lane:1,combo:0,bestCombo:0,hit:0,misses:0,mosaic:[],notes:Array.from({length:42},(_,i)=>({lane:(i*5+Math.floor(i/3))%3,at:2.8+i*.68,color:i%5+1,judged:false})),lastBeat:-1});if(daily){let lane=1;for(const n of s.notes){lane=clamp(lane+(rand(s)>.5?1:-1),0,2);n.lane=lane}}}
  return s;
 }
 function fits(board,cells,cx,cy,allowAbove=false){return cells.every(([x,y])=>{const X=cx+x,Y=cy+y;return X>=0&&X<board[0].length&&Y<board.length&&(Y<0?allowAbove:!board[Y][X])})}

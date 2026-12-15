@@ -33,7 +33,7 @@ function create(id,seed=42,course=0,arcade=false){
   Object.assign(s,{d:0,length:courses.ridge[s.course].length,speed:45,x:0,health:100,jump:0,tricks:0,gates:0,passed:0,boost:0,objects:[],penalty:0,repairs:0,rivals:[{d:65,speed:76,lane:-.64,color:'#ffd08d'},{d:35,speed:80,lane:.65,color:'#dbb2fa'},{d:15,speed:69,lane:0,color:'#fa9f9c'}]});
   for(let i=0;i<20;i++){const d=90+i*(s.length-214)/19,x=lanes[Math.floor(random(s)*3)];s.objects.push({id:s.uid++,kind:'gate',d,x,done:false});s.objects.push({id:s.uid++,kind:i%3===1?'ramp':'rock',d:d+44,x:lanes[(lanes.indexOf(x)+1+i%2)%3],done:false})}
   for(const f of [.29,.63,.87])s.objects.push({id:s.uid++,kind:'repair',d:s.length*f,x:lanes[Math.floor(random(s)*3)],done:false});
- }else Object.assign(s,{objects:[],parts:[],spawn:.2,remaining:60,health:5,cuts:0,missed:0,baskets:0,combo:0,bestCombo:0,order:[],cursor:1,swipe:0,streak:0,lastCut:-5,request:[],batch:0});
+ }else Object.assign(s,{objects:[],parts:[],spawn:.2,remaining:60,health:5,cuts:0,missed:0,baskets:0,combo:0,bestCombo:0,order:[],cursor:1,swipe:0,streak:0,lastCut:-5,request:[],batch:0,nextGold:9,juice:[],multiCuts:0});
  if(s.arcade&&id==='express')s.tosses=[];
  if(s.arcade&&id==='bmx'){s.hazards=[];for(let i=0;i<9;i++){let d=135+i*(s.length-230)/9;if(s.ramps.some(r=>Math.abs(r.d-d)<25))d+=35;s.hazards.push({d,x:lanes[(i+s.course)%3],done:false});}}
  if(s.arcade&&id==='ridge'){s.spin=0;s.stunts=0;s.checkpoint=500;}
@@ -43,7 +43,8 @@ function create(id,seed=42,course=0,arcade=false){
 function nextOrder(s){s.request=[];while(s.request.length<3){const i=Math.floor(random(s)*FRUITS.length);if(!s.request.includes(i))s.request.push(i)}s.order=[];}
 function spawnFruit(s){
  const batch=1+Math.min(3,Math.floor(s.time/14));for(let i=0;i<batch;i++){const type=random(s)<Math.min(.20,.09+s.time*.001)?-1:Math.floor(random(s)*FRUITS.length);
- const x=100+random(s)*760;s.objects.push({id:s.uid++,type,x,y:-30-random(s)*80,vx:(random(s)-.5)*85,vy:100+s.time*2+random(s)*75,r:type===-1?26:30+random(s)*8,rot:random(s)*6,spin:(random(s)-.5)*2})}
+ const x=100+random(s)*760;s.objects.push({id:s.uid++,type,x,y:-30-random(s)*80,vx:(random(s)-.5)*85,vy:100+s.time*2+random(s)*75,r:type===-1?26:30+random(s)*8,rot:random(s)*6,spin:(random(s)-.5)*2});}
+ if(s.time>=s.nextGold){s.nextGold+=9;s.objects.push({id:s.uid++,type:Math.floor(random(s)*FRUITS.length),gold:true,x:180+random(s)*600,y:-35,vx:0,vy:130,r:38,rot:0,spin:.8})}
 }
 function distSegment(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,t=clamp(((px-x1)*dx+(py-y1)*dy)/(dx*dx+dy*dy||1),0,1);return Math.hypot(px-x1-t*dx,py-y1-t*dy)}
 function cut(s,a,b){
@@ -52,11 +53,11 @@ function cut(s,a,b){
  for(const f of s.objects){if(f.dead||distSegment(f.x,f.y,a.x,a.y,b.x,b.y)>f.r+2)continue;f.dead=true;
   if(f.type<0){s.health--;s.combo=0;s.streak=0;s.flash=.28;message(s,'Peça metàl·lica! −1 vida','bad');continue}
   count++;s.cuts++;s.combo=s.time-s.lastCut<.65?s.combo+1:1;s.bestCombo=Math.max(s.bestCombo,s.combo);s.lastCut=s.time;
-  const points=15+Math.min(s.combo-1,9)*4;s.score+=points;for(const direction of [-1,1])s.parts.push({x:f.x,y:f.y,vx:direction*105+f.vx,vy:-65,rot:f.rot,spin:direction*3,type:f.type,r:f.r,side:direction,life:.8});
+  const points=15+Math.min(s.combo-1,9)*4+(f.gold?100:0);s.score+=points;if(f.gold){s.health=Math.min(5,s.health+1);message(s,'Fruita daurada! +100 i +1 vida')}for(let j=0;j<8;j++){const a=j*Math.PI/4+f.rot;s.juice.push({x:f.x,y:f.y,vx:Math.cos(a)*(65+j*8),vy:Math.sin(a)*110-30,life:.45,color:FRUITS[f.type].flesh})}if(s.juice.length>120)s.juice.splice(0,s.juice.length-120);for(const direction of [-1,1])s.parts.push({x:f.x,y:f.y,vx:direction*105+f.vx,vy:-65,rot:f.rot,spin:direction*3,type:f.type,r:f.r,side:direction,life:.8});
   if(s.request.includes(f.type)&&!s.order.includes(f.type)){s.order.push(f.type);if(s.order.length===3){s.baskets++;s.score+=120;message(s,'Avituallament complet! +120');nextOrder(s)}else message(s,'Fruita per a la cistella!') }
   else message(s,s.combo>=3?'Combo ×'+s.combo:'+'+points+' punts');
  }
- s.objects=s.objects.filter(f=>!f.dead);if(s.health<=0){s.health=0;s.status='over'}return count;
+ if(count>=2){s.multiCuts++;s.score+=(count-1)*25;if(!s.objects.some(o=>o.dead&&o.type<0))message(s,'Tall múltiple ×'+count+' · +'+(count-1)*25)}s.objects=s.objects.filter(f=>!f.dead);if(s.health<=0){s.health=0;s.status='over'}return count;
 }
 function action(s,k){
  if(s.status!=='play')return false;
@@ -85,7 +86,7 @@ function step(s,input={},dt=1/60){
  if(s.id==='fruit'){
   s.remaining=Math.max(0,60-s.time);s.spawn-=dt;if(s.spawn<=0){spawnFruit(s);s.spawn=Math.max(.42,1.10-s.time*.008)}
   for(const f of s.objects){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=dt*95;f.rot+=f.spin*dt;if(f.x<f.r){f.x=f.r;f.vx=Math.abs(f.vx)}if(f.x>W-f.r){f.x=W-f.r;f.vx=-Math.abs(f.vx)}if(f.y>H+f.r){f.dead=true;if(f.type>=0){s.missed++;s.combo=0;if(s.missed%5===0){s.health--;message(s,'5 fruites perdudes · −1 vida','bad')}}}}
-  s.objects=s.objects.filter(f=>!f.dead);for(const p of s.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=260*dt;p.rot+=p.spin*dt;p.life-=dt}s.parts=s.parts.filter(p=>p.life>0);
+  s.objects=s.objects.filter(f=>!f.dead);for(const p of s.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=260*dt;p.rot+=p.spin*dt;p.life-=dt}s.parts=s.parts.filter(p=>p.life>0);for(const q of s.juice){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=220*dt;q.life-=dt}s.juice=s.juice.filter(q=>q.life>0);
   if(s.health<=0){s.health=0;s.status='over'}else if(s.remaining===0){s.status='win';s.score+=s.baskets*30;message(s,'Torn completat!')}return;
  }
  const old=s.d,air=s.jump>0;move(s,input,dt);if(s.jump>0)s.jump=Math.max(0,s.jump-dt);if((s.id==='bmx'||s.id==='ridge'&&s.arcade)&&air){s.spin+=(Number(!!input.right)-Number(!!input.left))*dt*550;if(s.jump===0&&Math.abs(s.spin)>=240){s.stunts++;s.score+=120;message(s,'Gir aeri! +120')}}if(s.boost>0)s.boost=Math.max(0,s.boost-dt);
@@ -105,13 +106,14 @@ function step(s,input={},dt=1/60){
   for(const o of s.objects){if(o.done||old>o.d||s.d<o.d)continue;o.done=true;
    if(o.kind==='gate'){s.passed++;if(Math.abs(s.x-o.x)<.37){s.gates++;s.score+=80;message(s,'Porta superada! +80')}else{s.penalty+=2;message(s,'Porta perduda +2 s','bad')}}
    else if(o.kind==='repair'&&Math.abs(s.x-o.x)<.37){s.health=Math.min(100,s.health+30);s.repairs++;s.score+=80;message(s,'Reparació +30%')}
-   else if(o.kind==='rock'&&Math.abs(s.x-o.x)<.33&&s.jump<=0){s.health=Math.max(0,s.health-20);s.speed=26;s.penalty+=3;s.flash=.45;message(s,'Impacte! +3 s','bad')}
-   else if(o.kind==='ramp'&&Math.abs(s.x-o.x)<.33&&s.jump>0){s.tricks++;s.score+=60;message(s,'Salt de rampa! +60')}
+   else if(o.kind==='rock'&&Math.abs(s.x-o.x)<.33&&!air){s.health=Math.max(0,s.health-20);s.speed=26;s.penalty+=3;s.flash=.45;message(s,'Impacte! +3 s','bad')}
+   else if(o.kind==='ramp'&&Math.abs(s.x-o.x)<.33&&air){s.tricks++;s.score+=60;message(s,'Salt de rampa! +60')}
   }
   if(s.health<=0){s.status='over';return}if(s.d>=s.length){s.place=1+s.rivals.filter(r=>r.d>=s.length).length;s.status='win';s.score+=Math.max(0,Math.round(1200-(s.time+s.penalty)*20))+s.health*3+Math.max(0,400-(s.place-1)*100);message(s,'Descens completat · '+s.place+'a posició!')}
  }
 }
+function nextStop(s){return s.id==='express'?s.objects.find(o=>o.kind==='stop'&&!o.done):null}
 function rank(s){return s.place||1+s.rivals.filter(r=>r.d>s.d).length}
 function summary(s){if(s.id==='express')return s.delivered+'/12 entregues · '+s.urgent+' urgents · '+s.repairs+' reparacions';if(s.id==='bmx')return (s.place||rank(s))+'a posició · '+s.tricks+' salts perfectes · '+s.stunts+' girs · '+s.time.toFixed(1)+' s';if(s.id==='ridge')return rank(s)+'a posició · '+s.gates+'/'+s.passed+' portes · '+(s.time+s.penalty).toFixed(1)+' s · '+s.tricks+' salts';return s.cuts+' fruites · '+s.baskets+' cistelles · combo màxim ×'+s.bestCombo;}
-return {W,H,games,courses,FRUITS,lanes,create,step,action,cut,rank,summary,courseX,clamp,distSegment};
+return {W,H,games,courses,FRUITS,lanes,create,step,action,cut,rank,nextStop,summary,courseX,clamp,distSegment};
 });

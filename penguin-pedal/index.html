@@ -1,0 +1,12 @@
+<!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#111f3d"><title>Penguin Pedal — BiciPark</title><link rel="stylesheet" href="style.css?v=1"></head><body>
+<main><header><a href="../explora/">← BiciPark · Jocs</a><button id="daily" type="button" aria-pressed="false">Repte diari</button></header>
+<div class="intro"><div><p class="eyebrow">ARCADE · DISTÀNCIA</p><h1>Penguin Pedal</h1><p>Un gran salt. Una muntanya de gel. Fins on arribaràs?</p></div><div class="record">Rècord <strong id="best">0 m</strong></div></div>
+<div class="arena">
+<canvas id="canvas" width="960" height="540" aria-label="Circuit nevat amb un pingüí ciclista"></canvas>
+<div class="hud"><div>Distància <b id="distance">0 m</b></div><div>Rebots <b id="bounces">0</b></div><div>Impulsos <b id="boosts">2</b></div></div>
+<div id="overlay" class="overlay"><h2 id="message">A punt per volar?</h2><p id="hint">Ajusta l'angle, carrega l'impuls i deixa anar!</p></div>
+<div class="gauge"><span>ANGLE <b id="angle">38°</b></span><div class="meter" role="progressbar" aria-label="Potència del llançament" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="meter"><div id="power"></div></div><span id="powerText">0%</span></div>
+</div>
+<div class="controls"><div class="aim"><button id="lower" aria-label="Reduir l'angle">− Angle</button><button id="higher" aria-label="Augmentar l'angle">+ Angle</button></div><button id="launch" class="primary">Mantén per carregar</button><button id="boost">Impuls / rebot</button><button id="restart">Torna-hi</button><button id="pause">Pausa</button></div>
+<p class="instructions"><b>Teclat:</b> ↑ ↓ angle · Espai (mantén i deixa anar) llançament · X o Espai a l'aire: impuls / rebot perfecte · P pausa. <br>Els cristalls recuperen impulsos; les plataformes et fan rebotar. Prem just abans de tocar la neu per guanyar distància.</p><p id="pad" class="instructions"></p><p id="status" class="sr" role="status" aria-live="polite"></p>
+</main><script src="../js/games/arcade-support.js?v=1"></script><script src="engine.js?v=1"></script><script src="game.js?v=1"></script></body></html>
