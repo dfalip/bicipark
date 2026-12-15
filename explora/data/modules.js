@@ -458,6 +458,54 @@ export const biciparkModules = [
     enabled: true
   },
   {
+    id: "arcade-target",
+    category: "games",
+    title: "Target Rush · Shooter clàssic",
+    description: "Apunta a les dianes mecàniques, esquiva les senyals de seguretat i completa tres rondes.",
+    href: "../arcade-classics/?game=target",
+    icon: "◎",
+    status: "Demo arcade",
+    statusType: "new",
+    tags: ["Arcade", "Mòbil", "Reflexos"],
+    enabled: true
+  },
+  {
+    id: "arcade-pinball",
+    category: "games",
+    title: "Wheelball · Pinball",
+    description: "Flippers, bumpers i bonus en una taula de pinball ciclista.",
+    href: "../arcade-classics/?game=pinball",
+    icon: "◉",
+    status: "Demo arcade",
+    statusType: "new",
+    tags: ["Arcade", "Mòbil", "Reflexos"],
+    enabled: true
+  },
+  {
+    id: "arcade-volley",
+    category: "games",
+    title: "Park Volley · Voleibol",
+    description: "Serveix, salta i remata contra el rival en una pista de platja.",
+    href: "../arcade-classics/?game=volley",
+    icon: "◌",
+    status: "Demo arcade",
+    statusType: "new",
+    tags: ["Arcade", "Mòbil", "Reflexos"],
+    enabled: true
+  },
+  {
+    id: "arcade-karate",
+    category: "games",
+    title: "Dojo Circuit · Karate",
+    description: "Combat esportiu arcade amb bloqueig, resistència i punts.",
+    href: "../arcade-classics/?game=karate",
+    icon: "◇",
+    status: "Demo arcade",
+    statusType: "new",
+    tags: ["Arcade", "Mòbil", "Reflexos"],
+    enabled: true
+  },
+  {
     id: "neon-pursuit",
     category: "games",
     title: "Neon Pursuit · Shooter ciclista",
