@@ -24,16 +24,16 @@ function locked(){return s.phase==='flight'||s.phase==='charging'||(mode==='cup'
 function chooseMode(next){if(locked()||next===mode)return;mode=next;cup=E.createCup();seed=freshSeed();dailyDay=A.day();reset()}
 function chooseWorld(id){if(locked()||mode==='daily'||!worlds.includes(id)||id===world)return;world=id;cup=E.createCup();seed=freshSeed();reset()}
 function restart(){if(mode==='cup'&&(s.phase==='flight'||s.phase==='charging'))return;if(mode==='cup'&&cup.done){cup=E.createCup();seed=freshSeed()}else if(mode==='free'&&s.phase==='result')seed=freshSeed();if(mode==='daily'&&A.day()!==dailyDay)dailyDay=A.day();reset()}
-function charge(){if(s.phase==='result')restart();if(!paused&&s.phase==='ready')E.charge(s)}
+function charge(){if(s.phase==='result'){restart();return}if(!paused&&s.phase==='ready')E.charge(s)}
 function release(){if(!paused&&E.launch(s)){text($('status'),'Llançament iniciat');beep('launch')}}
 function action(){if(!paused)E.action(s)}
 function pause(){if(s.phase!=='flight'&&s.phase!=='charging')return;if(s.phase==='charging'){s.phase='ready';s.power=0;return}paused=!paused;text($('pause'),paused?'Continua':'Pausa');text($('status'),paused?'Pausa':'Partida represa')}
 function save(){
  if(ended)return;ended=true;const d=s.distance,previous=record,previousBest=profile.best;
  if(mode==='daily')A.dailySave(storage,dailyId(),d,dailyDay);else{E.recordRun(profile,s);if(mode==='cup'){E.cupAttempt(cup,d);if(cup.done)E.recordCup(profile,s.world,cup)}E.saveProfile(storage,profile)}
- updateBest();garage();ranking();const newly=bikes.find(id=>E.BIKES[id].unlock>previousBest&&E.unlocked(profile,id));s.reason=mode==='cup'&&cup.done?'Copa completada!':d>previous?'Nou rècord!':'Gran vol!';text($('status'),s.reason+' '+d+' metres'+(newly?' · Desbloquejat: '+E.BIKES[newly].name:''));if(newly)s.reason='Nova bici: '+E.BIKES[newly].name+'!';beep('result')
+ updateBest();garage();ranking();const newly=bikes.filter(id=>E.BIKES[id].unlock>previousBest&&E.unlocked(profile,id));s.reason=mode==='cup'&&cup.done?'Copa completada!':d>previous?'Nou rècord!':'Vol completat!';s.unlockMessage=newly.length===1?'Nova bici: '+E.BIKES[newly[0]].name+'!':newly.length>1?newly.length+' bicicletes desbloquejades!':'';text($('status'),s.reason+' '+d+' metres'+(s.unlockMessage?' · '+s.unlockMessage:''));beep('result')
 }
-$('lower').onclick=()=>E.aim(s,-3);$('higher').onclick=()=>E.aim(s,3);$('boost').onclick=action;$('restart').onclick=restart;$('pause').onclick=pause;
+$('lower').onclick=()=>E.aim(s,-3);$('higher').onclick=()=>E.aim(s,3);$('boost').onclick=action;$('restart').onclick=restart;$('nextAttempt').onclick=restart;$('pause').onclick=pause;
 for(const id of ['free','cup','daily'])$(id).onclick=()=>chooseMode(id);for(const el of document.querySelectorAll('[data-world]'))el.onclick=()=>chooseWorld(el.dataset.world);
 $('bike').onchange=()=>{if(!locked()&&mode!=='daily'&&E.unlocked(profile,$('bike').value)){bike=$('bike').value;reset()}};
 $('launch').addEventListener('pointerdown',e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);charge()});$('launch').addEventListener('pointerup',release);$('launch').addEventListener('pointercancel',()=>{if(s.phase==='charging'){s.phase='ready';s.power=0}});$('launch').addEventListener('keydown',e=>{if(e.code==='Enter'){e.preventDefault();if(!e.repeat)charge()}});$('launch').addEventListener('keyup',e=>{if(e.code==='Enter'){e.preventDefault();release()}});
@@ -57,7 +57,7 @@ function render(dt){
  const P=PALETTES[s.world];camera+=(Math.max(-90,s.x-240)-camera)*.16;vertical+=(Math.min(0,s.y-100)-vertical)*.2;
  const g=ctx.createLinearGradient(0,0,0,H);P.sky.forEach((v,i)=>g.addColorStop(i/2,v));ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ellipse(780,92,57,57,P.sun+'26');circle(780,92,41,P.sun);
  if(s.world==='aurora'){for(let i=0;i<42;i++){const x=(i*173.7)%W,y=(i*71.3)%245;circle(x,y,1+i%3*.45,'#e8faffaa')}for(let ribbon=0;ribbon<3;ribbon++){ctx.beginPath();for(let x=0;x<=W;x+=10){const y=65+ribbon*21+Math.sin(x/118+ribbon+s.time*.12)*28+(x/W)*40;x===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.lineWidth=17-ribbon*3;ctx.strokeStyle=['#66f8c46a','#79b8ff6a','#cd9bfa55'][ribbon];ctx.stroke()}}
- else{for(let i=0;i<6;i++){const x=(i*193-camera*.035+1800)%1200-120,y=80+i%3*35;ellipse(x,y,43,9,'#ffffff38');ellipse(x+25,y+3,22,6,'#ffffff30')}}
+ else{for(let i=0;i<6;i++){const x=(((i*193-camera*.035+1800)%1200)+1200)%1200-120,y=80+i%3*35;ellipse(x,y,43,9,'#ffffff38');ellipse(x+25,y+3,22,6,'#ffffff30')}}
  for(let i=0;i<10;i++){let x=i*210-(camera*.10%210)-130;peak(x,330,160,150+(i%3)*45,P.mount[0],P.mount[2],s.world)}for(let i=0;i<8;i++){let x=i*260-(camera*.22%260)-120;peak(x,400,200,125+(i%4)*27,P.mount[1],P.mount[2],s.world)}
  for(let i=0;i<12;i++){const x=i*104-(camera*.38%104)-20;tree(x,390,19+i%3*4,P.tree+'aa',s.world)}
  ctx.save();ctx.translate(-camera,-vertical);const ground=x=>E.terrain(x,s.world);ctx.beginPath();ctx.moveTo(camera-30,H+vertical+30);for(let x=camera-30;x<=camera+W+30;x+=8)ctx.lineTo(x,ground(x)+7);ctx.lineTo(camera+W+30,H+Math.abs(vertical)+100);ctx.closePath();const soil=ctx.createLinearGradient(0,340,0,580);soil.addColorStop(0,P.ground[0]);soil.addColorStop(1,P.ground[1]);ctx.fillStyle=soil;ctx.fill();
@@ -67,6 +67,7 @@ function render(dt){
  if(camera<100){line([[-20,ground(0)+15],[0,ground(0)+2],[48,ground(48)-34]],'#1c5d86',10);line([[-20,ground(0)+9],[0,ground(0)-4],[48,ground(48)-40]],'#ffcc57',5)}
  for(const p of s.pads){if(p.used||p.x<camera-50||p.x>camera+W+50)continue;const y=ground(p.x);if(p.kind==='spring'){line([[p.x-22,y],[p.x+22,y]],'#895ac6',8);line([[p.x-15,y-7],[p.x+15,y-7]],'#ffdcff',4);polygon([[p.x-7,y-14],[p.x,y-22],[p.x+7,y-14]],'#f8e9ff')}else if(p.kind==='animal'){animal(p.x,y,s.world)}else if(p.kind==='obstacle'){obstacle(p.x,y,s.world)}else{circle(p.x,y-29,20,'#72eff525');polygon([[p.x,y-48],[p.x+12,y-29],[p.x,y-13],[p.x-12,y-29]],'#2bb9d9');line([[p.x,y-44],[p.x-5,y-30]],'#d9ffff',3)}}
  if(s.phase==='ready'||s.phase==='charging'){const a=s.angle*Math.PI/180;for(let i=1;i<13;i++)circle(12+i*11*Math.cos(a),ground(0)-53-i*11*Math.sin(a),2.6,P.ink)}
+ if(seen.size>90)seen=new Set(s.effects.filter(ev=>seen.has(ev)));
  for(const ev of s.effects){if(seen.has(ev))continue;seen.add(ev);if(ev.type!=='launch')beep(ev.type);const clr=ev.type==='snow'?P.ground[2]:ev.type==='perfect'||ev.type==='animal'?'#ffc547':ev.type==='obstacle'?'#ff8b67':'#54effd';for(let i=0;i<16;i++)particles.push({x:ev.x,y:ev.y-10,vx:(Math.random()-.5)*140,vy:-Math.random()*180,life:.45+Math.random()*.4,color:clr});const label={perfect:'Rebot perfecte!',spring:'Super salt!',animal:'Turbo animal!',obstacle:'Menys velocitat!',crystal:'+ Impuls'}[ev.type];if(label)particles.push({x:ev.x,y:ev.y-55,vx:0,vy:-45,life:1.0,color:P.ink,label})}
  for(const p of particles){if(!paused){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=dt*90}if(p.life<=0)continue;ctx.globalAlpha=Math.min(1,p.life*2);if(p.label){ctx.font='bold 19px system-ui';ctx.fillStyle=p.color;ctx.fillText(p.label,p.x,p.y)}else circle(p.x,p.y,3,p.color)}ctx.globalAlpha=1;particles=particles.filter(p=>p.life>0);if(!paused&&s.phase==='flight'&&s.vx>200&&Math.random()<.7)particles.push({x:s.x-20,y:s.y-17,vx:-65,vy:-10,life:.4,color:P.ground[2]});const gy=ground(s.x);ellipse(s.x,gy+9,Math.max(7,28-(gy-s.y)/26),5,'#183b6240');penguin(s.x,s.y,s.rotation,s.x/13);ctx.restore()
 }
@@ -76,6 +77,7 @@ function hud(){
  const pct=Math.round(s.power*100);$('power').style.width=pct+'%';text($('powerText'),pct+'%');$('meter').setAttribute('aria-valuenow',pct);$('overlay').hidden=flight&&!paused;$('landing').hidden=!(flight&&!paused&&E.canTuck(s)&&s.tuck<=0);
  text($('message'),paused?'Pausa':phase==='result'?s.reason:phase==='charging'?'Deixa anar al màxim!':'A punt per volar?');
  text($('hint'),paused?'Prem P o Continua':phase==='result'?(mode==='cup'&&cup.done?'Millor intent: '+cup.best+' m · '+s.distance+' m en l’últim vol.':s.distance+' m · '+s.bounces+' rebots · '+s.perfects+' perfectes.'):'Ajusta l’angle, carrega l’impuls i deixa anar!');
+ $('nextAttempt').hidden=phase!=='result';text($('nextAttempt'),mode==='cup'&&!cup.done?'Següent intent':'Torna a jugar');$('resultUnlock').hidden=phase!=='result'||!s.unlockMessage;text($('resultUnlock'),s.unlockMessage||'');
  text($('launch'),phase==='charging'?'Deixa anar!':phase==='result'?(mode==='cup'&&!cup.done?'Següent intent':'Nou intent'):'Mantén per carregar');
  $('launch').disabled=flight;$('boost').disabled=!flight||paused;$('lower').disabled=$('higher').disabled=!ready;$('restart').disabled=mode==='cup'&&(flight||phase==='charging');$('pause').disabled=!['flight','charging'].includes(phase);
  for(const id of ['free','cup','daily'])$(id).disabled=busy;for(const el of document.querySelectorAll('[data-world]'))el.disabled=busy||mode==='daily';$('bike').disabled=busy||mode==='daily'

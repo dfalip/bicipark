@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#111f3d"><title>Penguin Pedal — BiciPark</title><link rel="stylesheet" href="style.css?v=2"></head><body>
+<html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#111f3d"><title>Penguin Pedal — BiciPark</title><link rel="stylesheet" href="style.css?v=3"></head><body>
 <main>
 <header><a href="../explora/">← BiciPark · Jocs</a><button id="sound" type="button" aria-pressed="false" aria-label="Activar so">🔇 So</button></header>
 <div class="intro"><div><p class="eyebrow">BICIPARK ARCADE</p><h1>Penguin <em>Pedal</em></h1><p>Vola, rebota i porta el teu pingüí més lluny.</p></div><div class="record">Rècord personal <strong id="best">0 m</strong><small id="worldBest">Circuit: 0 m</small></div></div>
@@ -8,7 +8,7 @@
 <canvas id="canvas" width="960" height="540" aria-label="Circuit amb un pingüí ciclista"></canvas>
 <div class="hud"><div>Distància <b id="distance">0 m</b></div><div>Rebots <b id="bounces">0</b></div><div>Impulsos <b id="boosts">2</b></div><div>Velocitat <b id="speed">0 m/s</b></div></div>
 <div class="course"><span id="worldName">Cims de gebre</span><b id="cupStatus">Vol lliure</b></div>
-<div id="overlay" class="overlay"><h2 id="message">A punt per volar?</h2><p id="hint">Ajusta l'angle, carrega l'impuls i deixa anar!</p></div>
+<div id="overlay" class="overlay"><h2 id="message">A punt per volar?</h2><p id="hint">Ajusta l'angle, carrega l'impuls i deixa anar!</p><p id="resultUnlock" hidden></p><button id="nextAttempt" type="button" hidden>Torna a jugar</button></div>
 <div id="landing" class="landing" hidden>REBOT ARA · X</div>
 <div class="gauge"><span>ANGLE <b id="angle">38°</b></span><div class="meter" role="progressbar" aria-label="Potència del llançament" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="meter"><div id="power"></div></div><span id="powerText">0%</span></div>
 </div>
@@ -22,4 +22,4 @@
 <div class="panel"><h2>Garatge <small id="garageCount">1/4</small></h2><label for="bike" class="sr">Bicicleta</label><select id="bike"></select><p id="bikeNote" class="muted"></p><div class="unlock"><div id="unlockBar"></div></div><p id="unlockHint" class="muted"></p></div>
 <div class="panel" id="ranking"><h2>Millors copes <small>Local</small></h2><ol id="cupScores"><li>Encara no tens cap resultat.</li></ol><p id="cupAttempts" class="muted"></p></div>
 </aside></div><p id="status" class="sr" role="status" aria-live="polite"></p>
-</main><script src="../js/games/arcade-support.js?v=1"></script><script src="engine.js?v=2"></script><script src="game.js?v=2"></script></body></html>
+</main><script src="../js/games/arcade-support.js?v=1"></script><script src="engine.js?v=3"></script><script src="game.js?v=3"></script></body></html>
