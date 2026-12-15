@@ -458,6 +458,18 @@ export const biciparkModules = [
     enabled: true
   },
   {
+    id: "nyc-courier",
+    category: "games",
+    title: "NYC Courier · Missatger urbà",
+    description: "Recorre una Nova York estilitzada en bicicleta, recull i entrega sis paquets, evita taxis i respecta els vianants.",
+    href: "../nyc-courier/",
+    icon: "🚕",
+    status: "Demo arcade",
+    statusType: "new",
+    tags: ["Ciutat", "Arcade", "Missatgeria", "Mòbil"],
+    enabled: true
+  },
+  {
     id: "penguin-pedal",
     category: "games",
     title: "Penguin Pedal · Vol sobre gel",
