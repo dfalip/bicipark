@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#111a24"><title>NYC Courier — BiciPark</title><link rel="stylesheet" href="style.css?v=1"></head><body>
+<main><header><a href="../explora/">← BiciPark · Jocs</a><button type="button" id="sound" aria-pressed="false">🔇 So</button></header>
+<div class="intro"><div><p class="eyebrow">BICIPARK ARCADE</p><h1>NYC <em>Courier</em></h1><p>Manhattan a dues rodes. Entrega els paquets sense perdre el ritme.</p></div><div class="record"><span>Millor puntuació</span><strong id="best">0</strong><small id="bestLabel">Missatger</small></div></div>
+<div class="layout"><section class="track" aria-label="Zona de joc">
+<div class="arena">
+<canvas id="canvas" width="1000" height="610" aria-label="Ciutat de Nova York vista des de dalt, taxis grocs, vianants i ciclista"></canvas>
+<div class="hud"><div>Paquets <b id="delivered">0/6</b></div><div>Temps <b id="time">3:00</b></div><div>Punts <b id="score">0</b></div><div class="integrity">Bicicleta <b id="integrity">100%</b></div></div>
+<div class="mission"><small id="phaseLabel">RECULL EL PAQUET</small><b id="destination">West Side · Magatzem</b><span id="distance">27 m</span></div>
+<div class="mini"><canvas id="map" width="180" height="117" aria-label="Minimapa amb la destinació i el ciclista"></canvas></div>
+<div id="overlay" class="overlay"><h2 id="heading">Preparat per al torn?</h2><p id="subtitle">Recull sis paquets, evita el trànsit i respecta els vianants.</p><button id="start" class="primary">Comença el torn</button></div>
+<div id="notice" class="notice" hidden></div>
+</div>
+<div class="dash"><span>Turbo <span class="meter"><i id="boostBar"></i></span></span><span id="speed">0 km/h</span><span id="clean">Lliuraments nets: 0</span><span id="collisions">Incidències: 0</span></div>
+<div class="controls"><div class="dpad"><button data-move="up" aria-label="Amunt">▲</button><button data-move="left" aria-label="Esquerra">◀</button><button data-move="down" aria-label="Avall">▼</button><button data-move="right" aria-label="Dreta">▶</button></div><div class="actions"><button id="interact" class="primary">Recull / Lliura · E</button><button data-move="brake">Fre · Espai</button><button data-move="turbo">Turbo · Shift</button><button id="pause">Pausa · P</button><button id="restart">Nou torn</button></div></div>
+<p class="instructions"><b>Teclat:</b> fletxes o WASD per moure't · Espai per frenar · E recull o lliura · Shift turbo · P pausa. Apropa't a la balisa de destinació, redueix la velocitat i prem E.</p><p id="pad" class="instructions"></p>
+</section>
+<aside aria-label="Configuració i manifest de lliuraments"><div class="panel"><h2>Dificultat</h2><div class="options"><button data-level="relax" aria-pressed="false">Passeig <small>Trànsit tranquil</small></button><button data-level="normal" aria-pressed="true">Missatger <small>Torn de 3 minuts</small></button><button data-level="expert" aria-pressed="false">Hora punta <small>Més taxis, menys temps</small></button></div><button id="daily" class="full" aria-pressed="false">Repte diari</button><p class="sub" id="modeHint">Ruta lliure · cada torn té trànsit diferent.</p></div>
+<div class="panel"><h2>Full de ruta <small id="progress">0/6</small></h2><ol id="jobs"></ol></div>
+<div class="panel"><h2>Circula amb precaució</h2><div class="key"><b class="yellow">▰</b> Taxis en moviment</div><div class="key"><b class="pink">●</b> Vianants i passos zebra</div><div class="key"><b class="green">◆</b> Balisa de recollida / entrega</div><p class="sub">El trànsit reacciona als semàfors. Les col·lisions penalitzen els punts i la bicicleta.</p></div></aside></div>
+<p class="sr" id="status" role="status" aria-live="polite"></p></main>
+<script src="../js/games/arcade-support.js?v=1"></script><script src="engine.js?v=1"></script><script src="game.js?v=1"></script></body></html>
