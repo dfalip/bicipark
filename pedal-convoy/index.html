@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#111f2f"><title>Pedal Convoy — BiciPark</title><link rel="stylesheet" href="style.css?v=1"></head>
+<body><main>
+<header><a class="back" href="../explora/">← BiciPark · Jocs</a><button type="button" id="sound" aria-pressed="false" aria-label="Activar so">🔇 So</button></header>
+<section class="intro"><div><p class="eyebrow">BICIPARK ARCADE · PUZLE D'ESTRATÈGIA</p><h1>Pedal <span>Convoy</span></h1><p>Prepara el camí i guia tota la caravana fins al BiciPark.</p></div><div class="record"><span>Campanya</span><strong id="campaign">0/8</strong><small id="medals">0/24 estrelles</small></div></section>
+<nav id="levels" class="levels" aria-label="Nivells"></nav>
+<div class="layout"><section class="play" aria-label="Ruta de joc">
+<div class="levelhead"><div><h2 id="levelName"></h2><p id="levelArea"></p></div><span class="phase" id="phase">Planificació</span></div>
+<div class="stats"><div><small>Arribats</small><strong id="saved">0</strong></div><div><small>Objectiu</small><strong id="goal">0</strong></div><div><small>Assistits</small><strong id="lost">0</strong></div><div><small>Temps</small><strong id="time">0 s</strong></div></div>
+<div class="stage"><canvas id="canvas" width="1040" height="550" tabindex="0" aria-label="Mapa lateral de la caravana i els obstacles. Fes servir el panell de punts per jugar amb el teclat."></canvas><div class="finish" id="finish" hidden><div><span id="stars" class="stars"></span><h2 id="finishTitle"></h2><p id="finishDetail"></p><div class="finishbtns"><button id="again" type="button">Torna-hi</button><button id="next" type="button" class="primary">Nivell següent →</button></div></div></div>
+</div>
+<div class="actionbar"><button id="start" type="button" class="primary">▶ Inicia la caravana</button><button id="pause" type="button" disabled>Pausa · P</button><button id="reset" type="button">Reinicia</button><button id="undo" type="button" title="Desfés el darrer canvi no utilitzat">Desfés · Z</button><div class="speeds" role="group" aria-label="Velocitat"><button data-speed="1" type="button" aria-pressed="true">1×</button><button data-speed="2" type="button" aria-pressed="false">2×</button><button data-speed="3" type="button" aria-pressed="false">3×</button></div></div>
+<div class="notice" role="status" aria-live="polite" id="notice">Tria una eina i toca un obstacle del mapa. Pots preparar la ruta abans de començar.</div>
+<p class="instructions">Ratolí o mòbil: tria una eina i prem un obstacle. Teclat: 1–5 eines · P pausa · Z desfés. També pots actuar mentre pedalen.</p>
+</section>
+<aside aria-label="Eines de la ruta"><section class="panel"><div class="panelhead"><h2>Caixa d'eines</h2><span id="toolCount"></span></div><div class="tools" id="tools" role="group" aria-label="Tria una eina"></div><p id="toolDesc" class="hint"></p></section>
+<section class="panel"><div class="panelhead"><h2>Obstacles i bifurcacions</h2><span id="coverage"></span></div><div id="spots" class="spots"></div><p class="hint">Els punts dels camins que no seguiràs apareixen atenuats.</p></section>
+<section class="panel"><div class="panelhead"><h2>Necessites ajuda?</h2><button id="hint" type="button" aria-expanded="false">Pista</button></div><p id="tip" class="hint" hidden></p><p id="hintBase" class="hint">Fes el mínim de canvis necessari per salvar tota la colla.</p></section></aside>
+</div>
+</main><script src="engine.js?v=1"></script><script src="render.js?v=1"></script><script src="game.js?v=1"></script></body></html>
