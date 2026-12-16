@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#081628"><meta name="description" content="Cosmic Pedal: defensa la ciutat des de la teva bici espacial. Arcade de BiciPark."><title>Cosmic Pedal · BiciPark Play</title><link rel="stylesheet" href="style.css?v=2"></head>
+<body><header class="top"><a href="../explora/?category=games">‹ BiciPark Play</a><div class="brand"><span>BICIPARK</span><strong>COSMIC <em>PEDAL</em></strong></div><button id="sound" type="button" aria-pressed="false">So: OFF</button></header>
+<main class="layout">
+ <section class="game" aria-label="Cosmic Pedal">
+ <div class="hud"><div><small>PUNTS</small><strong id="score">000000</strong></div><div><small>ONADA</small><strong id="wave">01</strong></div><div><small>VIDES</small><strong id="lives" aria-label="3 vides">◆ ◆ ◆</strong></div><div class="energy"><small>POLSWAVE</small><strong id="charge">70%</strong><span class="meter"><i id="chargeBar"></i></span></div></div>
+ <div class="stage"><canvas id="world" width="720" height="640" tabindex="0" aria-label="Camp de batalla de Cosmic Pedal. Mou-te i dispara als drons."></canvas>
+ <div id="banner" class="banner" hidden></div>
+ <div id="overlay" class="overlay"><div class="overlay-card"><div class="logo-mark" aria-hidden="true">✦</div><p class="eyebrow" id="kicker">DEFENSA ORBITAL</p><h1 id="title">COSMIC<br><em>PEDAL</em></h1><p id="description">Protegeix la ciutat dels drons rebels amb la teva bicicleta orbital.</p><button id="start" class="primary">Comença la partida <span>▶</span></button><button id="restart" class="secondary" hidden>Torna a començar</button><p id="recap" class="recap"></p></div></div>
+ </div>
+ <div class="controls" aria-label="Controls tàctils"><div class="directions"><button data-key="left" aria-label="Esquerra">◀</button><button data-key="up" aria-label="Amunt">▲</button><button data-key="down" aria-label="Avall">▼</button><button data-key="right" aria-label="Dreta">▶</button></div><button id="fire" data-key="fire" class="fire" aria-label="Dispara">✷ <small>FOC</small></button><button id="pulse" class="pulse" aria-label="Ona d'energia" disabled>◎ <small>POLSWAVE</small></button><button id="pause" class="pause" aria-label="Pausa" disabled>Ⅱ</button></div>
+ <p id="live" class="sr" role="status" aria-live="polite"></p>
+ </section>
+ <aside class="side">
+ <div class="panel record"><small>RÈCORD PERSONAL</small><strong id="best">000000</strong><span id="bestWave">Onada rècord 01</span></div>
+ <div class="panel"><h2>Pilota la bici orbital</h2><div class="bind"><span>Moure's</span><kbd>↑ ↓ ← →</kbd></div><div class="bind"><span>Disparar</span><kbd>ESPAI</kbd></div><div class="bind"><span>Ona d'energia</span><kbd>MAJ</kbd></div><div class="bind"><span>Pausa</span><kbd>P</kbd></div><p>També pots usar WASD o els controls tàctils. Arrossega pel camp per moure't i disparar.</p></div>
+ <div class="panel"><h2>Càpsules</h2><div class="loot"><i class="twin">↟</i><div><strong>Doble tret</strong><small>10 segons de potència</small></div></div><div class="loot"><i class="battery">ϟ</i><div><strong>Bateria</strong><small>Carrega la Polswave</small></div></div><div class="loot"><i class="heal">+</i><div><strong>Reparació</strong><small>Recupera una vida</small></div></div></div>
+ <div class="panel mission"><h2>Missió</h2><p>Esquiva els projectils, encadena impactes i resisteix les onades. Quan l'energia arribi al 100%, la Polswave elimina els projectils enemics i et protegeix breument.</p><p><strong>Cap de sector cada 4 onades.</strong></p></div>
+ </aside></main><footer>Un joc original de BiciPark · El teu rècord es desa en aquest dispositiu.</footer>
+<script src="../js/games/space-effects.js?v=1"></script><script src="engine.js?v=3"></script><script src="game.js?v=3"></script></body></html>

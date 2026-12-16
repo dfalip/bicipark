@@ -601,3 +601,5 @@ body {
     display: none;
   }
 }
+
+.bp-locate-control{background:white;border-radius:8px;max-width:205px;color:#18384b}.bp-locate-control button{display:block;border:0;background:#fff;color:#165c41;padding:9px 10px;font:700 13px system-ui;cursor:pointer;min-height:40px}.bp-locate-control button:disabled{opacity:.6;cursor:progress}.bp-locate-status{display:block;padding:0 10px 6px;font-size:12px;line-height:1.3}.bp-locate-status:empty{display:none}.bp-native-route{margin-bottom:8px!important;padding:10px!important}.bp-route-detail-link{font:700 12px system-ui;color:#106b48;text-decoration:underline;}

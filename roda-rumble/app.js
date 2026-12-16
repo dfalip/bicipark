@@ -17,7 +17,7 @@ const el={
   wheelHelp:$("wheelHelp"),trajectoryHint:$("trajectoryHint")
 };
 let game=newGame(0),lastFrame=null,dragging=false,pointerId=null,previousPhase="aim";
-let noticeAge=0,prevScore=0;
+let noticeAge=0,prevScore=0,paused=false;
 let previewCacheKey=null,previewCache=null;
 function cachedPrediction(){
   // Recalculate only when aim or shot changes, not every animation frame.
@@ -64,11 +64,11 @@ function sound(kind){
   }catch{/* Sound is strictly optional: never break the game. */}
 }
 function fireAction(){
-  if(fire(game))sound("launch");
+  if(!paused&&fire(game))sound("launch");
   syncUI();
 }
 function specialAction(){
-  if(turbo(game))sound("ability");
+  if(!paused&&turbo(game))sound("ability");
   syncUI();
 }
 
@@ -94,8 +94,8 @@ function syncUI(){
   el.stageName.textContent=`NIVELL ${game.levelIndex+1} · ${game.levelName.toUpperCase()}`;
   el.tip.textContent=currentDescription();
   el.status.textContent=game.notice;
-  el.fire.disabled=game.phase!=="aim";
-  el.turbo.disabled=game.phase!=="flying"||Boolean(game.projectile?.turbo);
+  el.fire.disabled=paused||game.phase!=="aim";
+  el.turbo.disabled=paused||game.phase!=="flying"||Boolean(game.projectile?.turbo);
   const wheel=game.phase==="flying"?SHOT_TYPES.find(w=>w.id===game.projectile?.type):
     upcomingShot(game);
   if(wheel){
@@ -109,8 +109,13 @@ function syncUI(){
   el.wheelCard.hidden=game.phase==="won"||game.phase==="lost";
   el.trajectoryHint.hidden=game.phase!=="aim";
   el.next.hidden=game.phase!=="between";
-  el.angle.disabled=game.phase!=="aim";
-  el.power.disabled=game.phase!=="aim";
+  el.angle.disabled=paused||game.phase!=="aim";
+  el.power.disabled=paused||game.phase!=="aim";
+  el.next.disabled=paused;
+  $("pauseButton").textContent=paused?"▶ CONTINUA":"Ⅱ PAUSA";
+  $("pauseButton").setAttribute("aria-pressed",String(paused));
+  $("pauseButton").disabled=game.phase==="won"||game.phase==="lost";
+  if(paused){el.phase.textContent="PAUSA";el.status.textContent="Partida pausada.";}
   el.angle.value=String(Math.round(game.angle));
   el.power.value=String(Math.round(game.power));
   el.angleValue.textContent=`${Math.round(game.angle)}°`;
@@ -134,7 +139,7 @@ function syncUI(){
   }
 }
 function reset(index=game.levelIndex){
-  game=newGame(index);dragging=false;pointerId=null;previousPhase=game.phase;
+  game=newGame(index);paused=false;lastFrame=null;dragging=false;pointerId=null;previousPhase=game.phase;
   prevScore=0;noticeAge=0;el.notice.hidden=true;
   previewCacheKey=null;previewCache=null;
   syncUI();draw();
@@ -164,7 +169,7 @@ function toWorld(event){
   return {x:(event.clientX-rect.left)*sx,y:(event.clientY-rect.top)*sy};
 }
 function grab(event){
-  if(game.phase!=="aim"||(event.button!=null&&event.button!==0))return;
+  if(paused||game.phase!=="aim"||(event.button!=null&&event.button!==0))return;
   const p=toWorld(event);
   if(Math.hypot(p.x-WORLD.anchor.x,p.y-WORLD.anchor.y)>170)return;
   event.preventDefault();
@@ -194,7 +199,7 @@ canvas.addEventListener("lostpointercapture",event=>{
 });
 el.fire.addEventListener("click",fireAction);
 el.turbo.addEventListener("click",specialAction);
-el.next.addEventListener("click",()=>{nextShot(game);syncUI();});
+el.next.addEventListener("click",()=>{if(!paused)nextShot(game);syncUI();});
 el.retry.addEventListener("click",()=>reset());
 el.sound.addEventListener("click",()=>{
   soundEnabled=!soundEnabled;
@@ -208,7 +213,11 @@ el.power.addEventListener("input",()=>{setAim(game,game.angle,Number(el.power.va
 el.resultButton.addEventListener("click",()=>{
   reset(game.phase==="won"&&game.levelIndex<LEVELS.length-1?game.levelIndex+1:game.levelIndex);
 });
+function setPause(value){if(game.phase==="won"||game.phase==="lost")return;paused=value;dragging=false;pointerId=null;lastFrame=null;syncUI();}
+$("pauseButton").addEventListener("click",()=>setPause(!paused));
 window.addEventListener("keydown",event=>{
+  if(["KeyP","Escape"].includes(event.code)&&!event.repeat&&!(event.target instanceof HTMLElement&&["INPUT","SELECT","TEXTAREA"].includes(event.target.tagName))){event.preventDefault();setPause(!paused);return;}
+  if(paused)return;
   if(event.target instanceof HTMLElement && (["BUTTON","SELECT","INPUT","A","TEXTAREA"].includes(event.target.tagName)||event.target.isContentEditable))return;
   if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(event.code))event.preventDefault();
   if(game.phase==="aim"){
@@ -223,8 +232,8 @@ window.addEventListener("keydown",event=>{
     reset(game.phase==="won"&&game.levelIndex<LEVELS.length-1?game.levelIndex+1:game.levelIndex);
   syncUI();
 });
-window.addEventListener("blur",()=>{dragging=false;pointerId=null;});
-document.addEventListener("visibilitychange",()=>{if(document.hidden){dragging=false;pointerId=null;lastFrame=null;}});
+window.addEventListener("blur",()=>{dragging=false;pointerId=null;if(game.phase==="flying"||game.phase==="between")setPause(true);});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){dragging=false;pointerId=null;lastFrame=null;if(game.phase==="flying"||game.phase==="between")setPause(true);}});
 
 function roundedRect(x,y,w,h,r=8){
   ctx.beginPath();ctx.roundRect(x,y,w,h,Math.min(r,w/2,h/2));
@@ -428,6 +437,7 @@ function draw(){
   window.BiciParkArcadeArt?.pixelFrame(ctx);
 }
 function loop(now){
+  if(paused){lastFrame=now;requestAnimationFrame(loop);return;}
   if(lastFrame===null)lastFrame=now;
   const dt=Math.min((now-lastFrame)/1000,.055);
   lastFrame=now;

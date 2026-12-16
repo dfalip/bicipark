@@ -56,11 +56,12 @@ function renderChallenges(){
 }
 const keys=new Set(),pointers=new Map();
 let game=makeGame(),best=loadBest(),awards=loadAwards(),camera=0,lastFrame=null,queuedRelease=false;
+let paused=false;
 let lastChallengeRender=-Infinity;
 let previousEvent="",previousPhase="ready",noticeTimer=0;
 const particles=[];
 function reset(){
-  game=makeGame();camera=0;lastFrame=null;previousEvent="";previousPhase="ready";
+  game=makeGame();paused=false;syncPause();camera=0;lastFrame=null;previousEvent="";previousPhase="ready";
   keys.clear();pointers.clear();queuedRelease=false;particles.length=0;
   noticeTimer=0;lastChallengeRender=-Infinity;ui.notice.hidden=true;ui.ready.hidden=false;ui.finish.hidden=true;
   for(const button of Object.values(touch))button.setAttribute("aria-pressed","false");
@@ -69,7 +70,7 @@ function reset(){
 function startRide(){
   if(begin(game)){
     ui.ready.hidden=true;ui.play.blur();
-    previousPhase="riding";
+    previousPhase="riding";syncPause();
     previousEvent="";
     showNotice("ENDAVANT! PEDALA!",1.1);
   }
@@ -84,7 +85,25 @@ function jumpIsHeld(){return pressed("jump");}
 function releaseJump(){
   if(!jumpIsHeld()&&game.phase==="riding")queuedRelease=true;
 }
+function clearRideControls(){
+  keys.clear();pointers.clear();queuedRelease=false;lastFrame=null;
+  for(const button of Object.values(touch))button.setAttribute("aria-pressed","false");
+}
+function syncPause(){
+  $("pauseButton").disabled=game.phase!=="riding"&&game.phase!=="crash";
+  $("pauseButton").textContent=paused?"▶ Continua":"Ⅱ Pausa";
+  $("pauseButton").setAttribute("aria-pressed",String(paused));
+}
+function setPause(value){
+  if(game.phase!=="riding"&&game.phase!=="crash")return;
+  paused=value;clearRideControls();syncPause();
+  if(paused){ui.state.textContent="PAUSA";ui.status.textContent="Partida pausada. Prem P, Esc o Continua.";}
+  else{refresh();$("pauseButton").blur();}
+}
+$("pauseButton").addEventListener("click",()=>setPause(!paused));
 document.addEventListener("keydown",event=>{
+  if(["KeyP","Escape"].includes(event.code)&&!event.repeat&&!(event.target instanceof HTMLElement&&["INPUT","SELECT","TEXTAREA"].includes(event.target.tagName))){event.preventDefault();setPause(!paused);return;}
+  if(paused)return;
   if(!["ArrowRight","ArrowLeft","ArrowUp","ArrowDown","KeyD","KeyA","KeyW","KeyS","Space"].includes(event.code))return;
   if(event.target instanceof HTMLElement &&
     ["INPUT","BUTTON","SELECT","TEXTAREA","A"].includes(event.target.tagName))return;
@@ -98,14 +117,11 @@ document.addEventListener("keyup",event=>{
   keys.delete(event.code);
   if(event.code==="Space")releaseJump();
 });
-window.addEventListener("blur",()=>{
-  keys.clear();pointers.clear();queuedRelease=false;
-  for(const button of Object.values(touch))button.setAttribute("aria-pressed","false");
-});
-document.addEventListener("visibilitychange",()=>{if(document.hidden){keys.clear();pointers.clear();lastFrame=null;}});
+window.addEventListener("blur",()=>{clearRideControls();setPause(true);});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){clearRideControls();setPause(true);}});
 function controlPointer(button,action){
   button.addEventListener("pointerdown",event=>{
-    if(event.button!=null && event.button!==0)return;
+    if(paused||(event.button!=null && event.button!==0))return;
     event.preventDefault();pointers.set(event.pointerId,action);
     button.setAttribute("aria-pressed","true");
     try{button.setPointerCapture(event.pointerId);}catch{/* no pointer capture */ }
@@ -367,6 +383,7 @@ function paint(){
   ctx.fillText(`${game.rings.filter(r=>r.collected).length}/${game.rings.length} ANELLES`,980,546);
 }
 function frame(time){
+  if(paused){lastFrame=time;requestAnimationFrame(frame);return;}
   if(lastFrame===null)lastFrame=time;
   const dt=clamp((time-lastFrame)/1000,0,.08);lastFrame=time;
   const input={accelerate:pressed("accelerate"),brake:pressed("brake"),
@@ -376,7 +393,7 @@ function frame(time){
   step(game,input,dt);
   const desired=clamp(game.x-240,0,WORLD.width-1000);
   camera+= (desired-camera)*Math.min(1,dt*4.8);
-  updateFeedback(dt);refresh();paint();
+  updateFeedback(dt);refresh();syncPause();paint();
   if(time-lastChallengeRender>=250){lastChallengeRender=time;renderChallenges();}
   requestAnimationFrame(frame);
 }
