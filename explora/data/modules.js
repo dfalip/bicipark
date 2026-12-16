@@ -458,6 +458,18 @@ export const biciparkModules = [
     enabled: true
   },
   {
+    id: "pedal-convoy",
+    category: "games",
+    title: "Pedal Convoy · Puzle de rescat",
+    description: "Guia una caravana de ciclistes fins a un BiciPark segur. Construeix ponts, rampes i desviaments amb recursos limitats en vuit nivells.",
+    href: "../pedal-convoy/",
+    icon: "🚲",
+    status: "Demo arcade",
+    statusType: "new",
+    tags: ["Puzle", "Estratègia", "Arcade", "Mòbil"],
+    enabled: true
+  },
+  {
     id: "arcade-target",
     category: "games",
     title: "Target Rush · Shooter clàssic",
