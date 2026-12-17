@@ -52,7 +52,7 @@
           <input
             id="searchInput"
             type="search"
-            placeholder="Girona, Navarra, Monells..."
+            placeholder="Base, població o nom de ruta…"
             autocomplete="off"
           >
         </label>
@@ -97,6 +97,19 @@
         </button>
       </div>
 
+      <div class="bb-filter-main">
+        <label><span>Km màxims per ruta</span>
+          <input id="routeKm" type="number" min="0" step="any" placeholder="Sense límit">
+        </label>
+        <label><span>Desnivell màxim (m+)</span>
+          <input id="routeGain" type="number" min="0" step="any" placeholder="Sense límit">
+        </label>
+        <label><span>Recorreguts</span>
+          <select id="routeOnly"><option value="">Totes les bases</option>
+            <option value="yes">Amb fitxa de ruta</option></select>
+        </label>
+      </div>
+      <p id="routeSummary" role="status"></p>
       <div class="bb-service-filters">
         <span>Serveis:</span>
 
@@ -172,6 +185,8 @@
   <script src="/vendor/leaflet/leaflet.js"></script>
   <script src="./bike-base-data.js"></script>
   <script src="./bike-friendly-engine.js"></script>
+  <script src="./data/base-routes.js"></script>
+  <script src="./data/izarpe-routes.js"></script>
   <script src="./explore-bike-bases.js"></script>
   <script src="../js/bicipark-global-nav.js"></script>
 </body>

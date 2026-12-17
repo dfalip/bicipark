@@ -479,3 +479,8 @@ body {
     height: 420px;
   }
 }
+.bb-tracks { margin: 12px 0; background: #f0f9f6; border-radius: 12px; color: #125646; }
+.bb-tracks summary { padding: 12px; cursor: pointer; font-weight: 700; }
+.bb-tracks a { display: block; padding: 10px 12px; border-top: 1px solid #cae5da; color: inherit; overflow-wrap: anywhere; }
+.bb-tracks small { display: block; margin-top: 4px; font-variant-numeric: tabular-nums; }
+#routeSummary { font-size: .9rem; line-height: 1.5; }

@@ -2,6 +2,9 @@
   "use strict";
 
   const els = {
+    km: document.getElementById("routeKm"),
+    gain: document.getElementById("routeGain"),
+    only: document.getElementById("routeOnly"),
     search: document.getElementById("searchInput"),
     type: document.getElementById("typeFilter"),
     mode: document.getElementById("modeFilter"),
@@ -185,6 +188,9 @@
     els.count.textContent = String(state.filtered.length);
     els.empty.classList.toggle("hidden", state.filtered.length !== 0);
 
+    const total = state.filtered.reduce((sum, item) => sum + item.matches.length, 0);
+    document.getElementById("routeSummary").textContent =
+      total + " fitxes de ruta amb aquests filtres · Les rutes de l’entorn poden començar fora de la base.";
     els.list.innerHTML = state.filtered
       .map(item => {
         const s = item.summary;
@@ -217,7 +223,7 @@
             </div>
 
             <div class="bb-result-meta">
-              <span>🚲 ${Number(s.routesCount || 0)} rutes</span>
+              <span>🚲 ${Number(s.routesCount || 0)} rutes declarades</span>
               <span>${modes}</span>
               ${distance}
             </div>
@@ -239,6 +245,27 @@
         `;
       })
       .join("");
+
+    state.filtered.forEach((item, index) => {
+      if (!item.matches.length) return;
+      const details = document.createElement("details");
+      details.className = "bb-tracks";
+      details.open = Boolean(els.search.value || els.only.value || els.km.value || els.gain.value);
+      const summary = document.createElement("summary");
+      summary.textContent = "Veure recorreguts (" + item.matches.length + ")";
+      details.append(summary);
+      for (const route of item.matches) {
+        const link = document.createElement("a");
+        link.href = route.page + "?id=" + encodeURIComponent(route.id);
+        const metrics = document.createElement("small");
+        metrics.textContent = [route.modeLabel,
+          Number.isFinite(route.distanceKm) && route.distanceKm.toLocaleString("ca") + " km",
+          Number.isFinite(route.gain) && route.gain + " m+"].filter(Boolean).join(" · ");
+        link.append(route.name, metrics);
+        details.append(link);
+      }
+      els.list.children[index].querySelector(".bb-result-footer").before(details);
+    });
   }
 
   function selectedServices() {
@@ -268,7 +295,21 @@
         ].join(" ")
       );
 
-      if (text && !haystack.includes(text)) {
+      const baseMatch = haystack.includes(text);
+      const izarpe = s.id === "camping-izarpe";
+      const routes = izarpe ? window.BICIPARK_IZARPE_ROUTES :
+        window.BICIPARK_BASE_ROUTES?.[s.id]?.routes;
+      const within = (value, input) => !input.value ||
+        (Number.isFinite(value) && value <= input.valueAsNumber);
+      item.matches = (routes || []).map(route => ({
+        ...route, gain: route.ascentM ?? route.elevationGainM,
+        page: izarpe ? "./route.html" : "./base-route.html"
+      })).filter(route =>
+        (baseMatch || normalize(route.name).includes(text)) &&
+        (!mode || route.mode === mode) &&
+        within(route.distanceKm, els.km) && within(route.gain, els.gain)
+      ).sort((a, b) => a.distanceKm - b.distanceKm);
+      if ((!baseMatch || els.only.value || els.km.value || els.gain.value) && !item.matches.length) {
         return false;
       }
 
@@ -277,7 +318,7 @@
       }
 
       if (
-        mode &&
+        mode && !item.matches.length &&
         !(Array.isArray(s.modes) && s.modes.includes(mode))
       ) {
         return false;
@@ -329,6 +370,7 @@
   }
 
   function clearFilters() {
+    els.km.value = els.gain.value = els.only.value = "";
     els.search.value = "";
     els.type.value = "";
     els.mode.value = "";
@@ -434,6 +476,7 @@
   }
 
   [
+    els.km, els.gain, els.only,
     els.search,
     els.type,
     els.mode,
