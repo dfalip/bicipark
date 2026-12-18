@@ -46,3 +46,5 @@ body.rr-page[data-play-arcade] #gameCanvas{image-rendering:auto}
 .rr-page .rr-btn{min-height:34px;padding:4px}
 .rr-page .rr-aim-panel,.rr-page .rr-help,.rr-page .rr-footer{grid-column:1/-1}
 }
+.rr-page .rr-level-chooser{grid-template-columns:minmax(0,1fr)}
+.rr-page #levelSelect{width:100%;min-width:0}
