@@ -458,6 +458,18 @@ export const biciparkModules = [
     enabled: true
   },
   {
+    id: "vol-a-pedal",
+    category: "games",
+    title: "Vol a pedal · Bici i parapent",
+    description: "Pedala, obre la vela i travessa dotze barrancs en tres etapes.",
+    href: "../vol-a-pedal/",
+    icon: "🪂",
+    status: "Demo arcade",
+    statusType: "new",
+    tags: ["Parapent", "Arcade", "Mòbil"],
+    enabled: true
+  },
+  {
     id: "pedal-convoy",
     category: "games",
     title: "Pedal Convoy · Puzle de rescat",
