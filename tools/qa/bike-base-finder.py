@@ -65,7 +65,21 @@ with sync_playwright() as pw:
         for url,name in links:
             p.goto(url,wait_until='domcontentloaded')
             assert p.inner_text('#routeName',timeout=2000)==name, (url,name)
-            if '/route.html?' in url: p.locator('#routeMap.leaflet-container').wait_for(timeout=2000)
+            if '/route.html?' in url:
+                button=p.locator('#startFocus')
+                button.wait_for(timeout=4000)
+                gap=int(p.inner_text('#startGap').split('· ')[1].split()[0])
+                assert 120 <= gap <= 140, (name,gap)
+                button.click()
+                assert button.inner_text()=='Veure ruta sencera'
+                assert p.locator('.gpx-start').is_visible()
+                def separation():
+                    return abs(p.locator(".gpx-start").bounding_box()["y"] - p.locator(".leaflet-marker-icon").first.bounding_box()["y"])
+                assert separation()>80
+                assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                button.click()
+                assert button.inner_text()=='Veure base i sortida'
+                assert separation()<50
             assert not errors, errors
         print(len(links),'detail links verified')
         p.close()
