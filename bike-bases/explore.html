@@ -98,12 +98,16 @@
       </div>
 
       <div class="bb-filter-main">
-        <label><span>Km màxims per ruta</span>
-          <input id="routeKm" type="number" min="0" step="any" placeholder="Sense límit">
-        </label>
-        <label><span>Desnivell màxim (m+)</span>
-          <input id="routeGain" type="number" min="0" step="any" placeholder="Sense límit">
-        </label>
+        <div class="bb-range" role="group" aria-label="Distància (km)">
+          <strong>Distància (km)</strong>
+          <label>Mínim<input id="routeMinKm" type="number" min="0" step="any" placeholder="0"></label>
+          <label>Màxim<input id="routeKm" type="number" min="0" step="any" placeholder="Sense límit"></label>
+        </div>
+        <div class="bb-range" role="group" aria-label="Desnivell (m+)">
+          <strong>Desnivell (m+)</strong>
+          <label>Mínim<input id="routeMinGain" type="number" min="0" step="any" placeholder="0"></label>
+          <label>Màxim<input id="routeGain" type="number" min="0" step="any" placeholder="Sense límit"></label>
+        </div>
         <label><span>Recorreguts</span>
           <select id="routeOnly"><option value="">Totes les bases</option>
             <option value="yes">Amb fitxa de ruta</option>

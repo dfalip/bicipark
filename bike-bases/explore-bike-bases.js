@@ -2,6 +2,8 @@
   "use strict";
 
   const els = {
+    minKm: document.getElementById("routeMinKm"),
+    minGain: document.getElementById("routeMinGain"),
     km: document.getElementById("routeKm"),
     gain: document.getElementById("routeGain"),
     only: document.getElementById("routeOnly"),
@@ -184,13 +186,32 @@
       .join("");
   }
 
+  const ranges = [[els.minKm, els.km], [els.minGain, els.gain]];
+  const hasRange = () => ranges.flat().some(input => input.value || input.validity.badInput);
+
+  function rangeError() {
+    if (ranges.flat().some(input => !input.validity.valid)) {
+      return "Introdueix valors numèrics iguals o superiors a zero.";
+    }
+    if (ranges.some(([low, high]) => low.valueAsNumber > high.valueAsNumber)) {
+      return "El mínim no pot superar el màxim. Revisa la distància i el desnivell.";
+    }
+    return "";
+  }
+
+  function within(value, low, high) {
+    if (!low.value && !high.value) return true;
+    return Number.isFinite(value) && (!low.value || value >= low.valueAsNumber) &&
+      (!high.value || value <= high.valueAsNumber);
+  }
+
   function renderList() {
     els.count.textContent = String(state.filtered.length);
     els.empty.classList.toggle("hidden", state.filtered.length !== 0);
 
     const total = state.filtered.reduce((sum, item) => sum + item.matches.length, 0);
     document.getElementById("routeSummary").textContent =
-      total + " fitxes de ruta amb aquests filtres · Les rutes de l’entorn poden començar fora de la base.";
+      rangeError() || total + " fitxes de ruta amb aquests filtres · Les rutes de l’entorn poden començar fora de la base.";
     els.list.innerHTML = state.filtered
       .map(item => {
         const s = item.summary;
@@ -250,7 +271,7 @@
       if (!item.matches.length) return;
       const details = document.createElement("details");
       details.className = "bb-tracks";
-      details.open = Boolean(els.search.value || els.only.value || els.km.value || els.gain.value);
+      details.open = Boolean(els.search.value || els.only.value || hasRange());
       const summary = document.createElement("summary");
       summary.textContent = "Veure recorreguts (" + item.matches.length + ")";
       details.append(summary);
@@ -321,7 +342,7 @@
     const minimumScore = Number(els.score.value || 0);
     const requiredServices = selectedServices();
 
-    let result = state.items.filter(item => {
+    let result = rangeError() ? [] : state.items.filter(item => {
       const s = item.summary;
       const d = item.detail;
 
@@ -339,8 +360,6 @@
       const izarpe = s.id === "camping-izarpe";
       const routes = izarpe ? window.BICIPARK_IZARPE_ROUTES :
         window.BICIPARK_BASE_ROUTES?.[s.id]?.routes;
-      const within = (value, input) => !input.value ||
-        (Number.isFinite(value) && value <= input.valueAsNumber);
       item.matches = (routes || []).map(route => ({
         ...route, gain: route.ascentM ?? route.elevationGainM,
         page: izarpe ? "./route.html" : "./base-route.html"
@@ -348,9 +367,9 @@
         (els.only.value !== "profile" || (izarpe && window.IZARPE_PROFILES?.[route.id])) &&
         (baseMatch || normalize(route.name).includes(text)) &&
         (!mode || route.mode === mode) &&
-        within(route.distanceKm, els.km) && within(route.gain, els.gain)
+        within(route.distanceKm, ...ranges[0]) && within(route.gain, ...ranges[1])
       ).sort((a, b) => a.distanceKm - b.distanceKm);
-      if ((!baseMatch || els.only.value || els.km.value || els.gain.value) && !item.matches.length) {
+      if ((!baseMatch || els.only.value || hasRange()) && !item.matches.length) {
         return false;
       }
 
@@ -411,7 +430,8 @@
   }
 
   function clearFilters() {
-    els.km.value = els.gain.value = els.only.value = "";
+    ranges.flat().forEach(input => { input.value = ""; });
+    els.only.value = "";
     els.search.value = "";
     els.type.value = "";
     els.mode.value = "";
@@ -517,7 +537,7 @@
   }
 
   [
-    els.km, els.gain, els.only,
+    ...ranges.flat(), els.only,
     els.search,
     els.type,
     els.mode,
