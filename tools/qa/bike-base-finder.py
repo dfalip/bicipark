@@ -36,7 +36,14 @@ with sync_playwright() as pw:
         assert counts()==(1,1)
         p.click("#clearFiltersBtn")
         p.fill('#searchInput','martis')
-        assert counts()==(1,1) and 'Martís' in p.inner_text('.bb-tracks')
+        assert counts()==(1,3) and 'Pont de Martís' in p.inner_text('.bb-tracks')
+        p.fill('#searchInput','irurtzun')
+        assert counts()==(1,2)
+        p.fill('#searchInput',"castello d'empuries")
+        assert counts()==(1,1) and "Castelló d’Empúries" in p.inner_text('.bb-tracks')
+        p.fill('#routeKm','40')
+        assert counts()==(0,0)
+        p.click('#clearFiltersBtn')
         p.fill('#searchInput','')
         p.fill('#routeKm','25')
         p.fill('#routeGain','450')
@@ -62,6 +69,7 @@ with sync_playwright() as pw:
         p.click('#clearFiltersBtn')
         p.select_option('#routeOnly','yes')
         links=p.locator('.bb-tracks a').evaluate_all("links=>links.map(a=>[a.href,a.firstChild.textContent])")
+        notes=0
         for url,name in links:
             p.goto(url,wait_until='domcontentloaded')
             assert p.inner_text('#routeName',timeout=2000)==name, (url,name)
@@ -80,7 +88,12 @@ with sync_playwright() as pw:
                 button.click()
                 assert button.inner_text()=='Veure base i sortida'
                 assert separation()<50
+            elif p.locator('#routeAdvice').is_visible():
+                notes+=1
+                if name=='Volta pel Pla de Martís':
+                    assert 'Casa dels Enginyers' in p.inner_text('#routeAdvice')
             assert not errors, errors
+        assert notes==6
         print(len(links),'detail links verified')
         p.close()
     b.close()

@@ -50,6 +50,7 @@
     return String(value || "")
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[’‘]/g, "'")
       .toLowerCase()
       .trim();
   }
@@ -283,6 +284,11 @@
           Number.isFinite(route.distanceKm) && route.distanceKm.toLocaleString("ca") + " km",
           Number.isFinite(route.gain) && route.gain + " m+"].filter(Boolean).join(" · ");
         link.append(route.name, metrics);
+        if (route.matchedPlaces.length) {
+          const places = document.createElement("small");
+          places.textContent = "Destacats · " + route.matchedPlaces.join(" · ");
+          link.append(places);
+        }
         const profile = item.summary.id === "camping-izarpe" && window.IZARPE_PROFILES?.[route.id];
         if (profile) {
           const ns = "http://www.w3.org/2000/svg";
@@ -361,11 +367,13 @@
       const routes = izarpe ? window.BICIPARK_IZARPE_ROUTES :
         window.BICIPARK_BASE_ROUTES?.[s.id]?.routes;
       item.matches = (routes || []).map(route => ({
+        matchedPlaces: text ? (route.pois || route.highlights?.map(h => h.title) || [])
+          .filter(place => normalize(place).includes(text)) : [],
         ...route, gain: route.ascentM ?? route.elevationGainM,
         page: izarpe ? "./route.html" : "./base-route.html"
       })).filter(route =>
         (els.only.value !== "profile" || (izarpe && window.IZARPE_PROFILES?.[route.id])) &&
-        (baseMatch || normalize(route.name).includes(text)) &&
+        (baseMatch || normalize(route.name).includes(text) || route.matchedPlaces.length) &&
         (!mode || route.mode === mode) &&
         within(route.distanceKm, ...ranges[0]) && within(route.gain, ...ranges[1])
       ).sort((a, b) => a.distanceKm - b.distanceKm);
