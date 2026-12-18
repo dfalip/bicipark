@@ -262,6 +262,27 @@
           Number.isFinite(route.distanceKm) && route.distanceKm.toLocaleString("ca") + " km",
           Number.isFinite(route.gain) && route.gain + " m+"].filter(Boolean).join(" · ");
         link.append(route.name, metrics);
+        const profile = item.summary.id === "camping-izarpe" && window.IZARPE_PROFILES?.[route.id];
+        if (profile) {
+          const ns = "http://www.w3.org/2000/svg";
+          const svg = document.createElementNS(ns, "svg");
+          svg.setAttribute("viewBox", "0 0 300 52");
+          svg.setAttribute("preserveAspectRatio", "none");
+          svg.setAttribute("aria-hidden", "true");
+          const area = document.createElementNS(ns, "polygon");
+          area.setAttribute("points", "0,52 " + profile.line + " 300,52");
+          area.setAttribute("fill", "#9de0c6");
+          const ridge = document.createElementNS(ns, "polyline");
+          ridge.setAttribute("points", profile.line);
+          ridge.setAttribute("fill", "none");
+          ridge.setAttribute("stroke", "#116356");
+          ridge.setAttribute("stroke-width", "2");
+          ridge.setAttribute("vector-effect", "non-scaling-stroke");
+          svg.append(area, ridge);
+          const label = document.createElement("small");
+          label.textContent = "Altitud GPX · " + profile.low + "–" + profile.high + " m · Escala pròpia";
+          link.append(svg, label);
+        }
         details.append(link);
       }
       els.list.children[index].querySelector(".bb-result-footer").before(details);

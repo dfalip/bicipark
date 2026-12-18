@@ -36,6 +36,7 @@ with sync_playwright() as pw:
         assert counts()==(12,18)
         p.select_option('#routeOnly','yes')
         assert counts()==(4,18)
+        assert p.locator(".bb-tracks svg:visible").count()==9
         assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
         links=p.locator('.bb-tracks a').evaluate_all("links=>links.map(a=>[a.href,a.firstChild.textContent])")
         for url,name in links:
