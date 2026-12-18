@@ -48,3 +48,11 @@ body.rr-page[data-play-arcade] #gameCanvas{image-rendering:auto}
 }
 .rr-page .rr-level-chooser{grid-template-columns:minmax(0,1fr)}
 .rr-page #levelSelect{width:100%;min-width:0}
+.rr-target-bar{display:flex;align-items:center;gap:8px;grid-column:1/-1}
+#arcButton{border:1px solid #61e9e3;background:#123647;color:#9bfff1;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:800;flex-shrink:0}
+.rr-page .rr-impact-notice{top:15%;left:44%;font-size:clamp(15px,3vw,34px);letter-spacing:-.03em}
+@media(max-width:600px){.rr-page .rr-status{font-size:12px}#arcButton{font-size:12px;padding:10px 7px}}
+@media(orientation:landscape) and (max-height:520px) and (min-width:640px){
+.rr-target-bar{grid-column:2;grid-row:4}
+#arcButton{width:100%}
+}

@@ -161,3 +161,24 @@ test('a projectile is paused on focus loss and resumes at the same position',()=
   h.$('pauseButton').click();h.frame(816);h.frame(832);assert.notEqual(JSON.stringify(game),snap);
  }finally{h.dom.window.close();}
 });
+
+test('Tap to aim, swap arcs and trigger ability without spending an extra wheel',()=>{
+  const h=createHarness();
+  try{
+    const g=h.w.__gameForTest();
+    h.pointer(2,'pointerdown',588,401);
+    const direct=g.angle;
+    assert.equal(g.shotsLeft,4);
+    assert.equal(h.$('arcButton').hidden,false);
+    h.$('arcButton').click();
+    assert.ok(g.angle>direct);
+    h.$('fireButton').click();
+    assert.equal(h.$('arcButton').hidden,true);
+    h.pointer(3,'pointerdown',580,300);
+    assert.ok(g.projectile.turbo);
+    assert.equal(g.shotsLeft,3);
+    h.$('retryButton').click();
+    assert.equal(h.$('arcButton').hidden,true);
+    assert.deepEqual([...g.popups],[]);
+  }finally{h.dom.window.close();}
+});

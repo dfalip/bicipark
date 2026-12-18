@@ -63,8 +63,57 @@ function sound(kind){
     oscillator.start(now);oscillator.stop(now+duration+.01);
   }catch{/* Sound is strictly optional: never break the game. */}
 }
+// Invert the discrete drag/gravity update used by predictShot. The first
+// and last reachable flight times give the low and high ballistic arcs.
+function solveTarget(x,y,high){
+  const dt=1/120,drag=Math.exp(-.045*dt);
+  let horizontal=0,best=null,miss=Infinity;
+  for(let n=1;n<=250;n++){
+    horizontal+=dt*drag**n;
+    const t=n*dt,drop=650*dt*dt*n*(n+1)/2;
+    const vx=(x-WORLD.anchor.x)/horizontal;
+    const up=(WORLD.anchor.y+drop-y)/t;
+    const angle=clamp(Math.atan2(up,vx)*180/Math.PI,8,78);
+    const power=clamp((Math.hypot(vx,up)-115)/5.1,15,100);
+    const speed=115+power*5.1,theta=angle*Math.PI/180;
+    const error=Math.hypot((speed*Math.cos(theta)-vx)*horizontal,
+                           (speed*Math.sin(theta)-up)*t);
+    if(error<miss-0.01 || (high && error<0.01)){
+      best={angle,power,error};
+      miss=error;
+    }
+    if(!high && miss<0.01)break;
+  }
+  return best;
+}
+let mark=null,highArc=false;
+function targetAt(x,y){
+  const result=solveTarget(x,y,highArc);
+  mark={x,y,error:result.error};
+  setAim(game,result.angle,result.power);
+  syncUI();
+}
+function targetingUI(){
+  const arc=$("arcButton");
+  arc.hidden=!mark || game.phase!=="aim";
+  arc.disabled=paused;
+  arc.textContent=highArc?"Passa a tir directe":"Passa a tir alt";
+  if(arc.hidden||paused)return;
+  const hit=cachedPrediction().hit;
+  const object={robot:"robot",bomb:"bidó",glass:"vidre",steel:"acer",wood:"fusta"};
+  const first=hit?"Primer contacte previst: "+object[hit.material||hit.kind]:"Sense contacte previst";
+  el.status.textContent=(highArc?"Tir alt":"Tir directe")+" · "+first+
+    (mark.error>18?" · Punt fora d’abast sense turbo":"");
+  el.tip.textContent="Cian: punt triat · Creu: primer impacte previst. Prem Llança per disparar.";
+}
+$("arcButton").addEventListener("click",()=>{
+  if(!mark||paused||game.phase!=="aim")return;
+  highArc=!highArc;
+  targetAt(mark.x,mark.y);
+});
+
 function fireAction(){
-  if(!paused&&fire(game))sound("launch");
+  if(!paused&&fire(game)){mark=null;highArc=false;sound("launch");}
   syncUI();
 }
 function specialAction(){
@@ -73,7 +122,7 @@ function specialAction(){
 }
 
 function currentDescription(){
-  if(game.phase==="aim")return "Arrossega la roda enrere i deixa-la anar, o ajusta angle i potència.";
+  if(game.phase==="aim")return "Toca una torre per apuntar o arrossega la roda i deixa-la anar.";
   if(game.phase==="flying"){
     if(game.projectile?.turbo)return "Habilitat especial utilitzada. Mira la reacció en cadena!";
     return game.projectile?.type==="pulse"?"Prem ✦ o Espai prop d'una torre: ona expansiva!":
@@ -94,6 +143,7 @@ function syncUI(){
   el.stageName.textContent=`NIVELL ${game.levelIndex+1} · ${game.levelName.toUpperCase()}`;
   el.tip.textContent=currentDescription();
   el.status.textContent=game.notice;
+  targetingUI();
   el.fire.disabled=paused||game.phase!=="aim";
   el.turbo.disabled=paused||game.phase!=="flying"||Boolean(game.projectile?.turbo);
   const wheel=game.phase==="flying"?SHOT_TYPES.find(w=>w.id===game.projectile?.type):
@@ -139,6 +189,7 @@ function syncUI(){
   }
 }
 function reset(index=game.levelIndex){
+  mark=null;highArc=false;wake.length=0;
   game=newGame(index);paused=false;lastFrame=null;dragging=false;pointerId=null;previousPhase=game.phase;
   prevScore=0;noticeAge=0;el.notice.hidden=true;
   previewCacheKey=null;previewCache=null;
@@ -148,7 +199,7 @@ function announce(){
   const phase=game.phase;
   if(game.score>prevScore){
     sound("impact");
-    el.notice.textContent=game.combo>1?"COMBO!":"BOOM!";
+    el.notice.textContent=game.combo>1?"CADENA ×"+game.combo:"IMPACTE!";
     el.notice.hidden=false;noticeAge=.64;
   }
   if(phase!==previousPhase){
@@ -169,9 +220,17 @@ function toWorld(event){
   return {x:(event.clientX-rect.left)*sx,y:(event.clientY-rect.top)*sy};
 }
 function grab(event){
-  if(paused||game.phase!=="aim"||(event.button!=null&&event.button!==0))return;
+  if(paused||dragging||event.isPrimary===false||(event.button!=null&&event.button!==0))return;
+  if(game.phase==="flying"){event.preventDefault();specialAction();return;}
+  if(game.phase!=="aim")return;
   const p=toWorld(event);
+  if(p.x>WORLD.anchor.x+170){
+    event.preventDefault();
+    targetAt(p.x,Math.min(p.y,WORLD.ground-19));
+    return;
+  }
   if(Math.hypot(p.x-WORLD.anchor.x,p.y-WORLD.anchor.y)>170)return;
+  mark=null;
   event.preventDefault();
   pointerId=event.pointerId;dragging=true;
   try{canvas.setPointerCapture(pointerId);}catch{/* old browsers */}
@@ -208,8 +267,8 @@ el.sound.addEventListener("click",()=>{
   if(soundEnabled)sound("ability");
 });
 el.level.addEventListener("change",()=>reset(Number(el.level.value)));
-el.angle.addEventListener("input",()=>{setAim(game,Number(el.angle.value),game.power);syncUI();});
-el.power.addEventListener("input",()=>{setAim(game,game.angle,Number(el.power.value));syncUI();});
+el.angle.addEventListener("input",()=>{mark=null;setAim(game,Number(el.angle.value),game.power);syncUI();});
+el.power.addEventListener("input",()=>{mark=null;setAim(game,game.angle,Number(el.power.value));syncUI();});
 el.resultButton.addEventListener("click",()=>{
   reset(game.phase==="won"&&game.levelIndex<LEVELS.length-1?game.levelIndex+1:game.levelIndex);
 });
@@ -221,6 +280,7 @@ window.addEventListener("keydown",event=>{
   if(event.target instanceof HTMLElement && (["BUTTON","SELECT","INPUT","A","TEXTAREA"].includes(event.target.tagName)||event.target.isContentEditable))return;
   if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(event.code))event.preventDefault();
   if(game.phase==="aim"){
+    if(event.code.startsWith("Arrow"))mark=null;
     if(event.code==="ArrowUp")setAim(game,game.angle+2,game.power);
     if(event.code==="ArrowDown")setAim(game,game.angle-2,game.power);
     if(event.code==="ArrowRight")setAim(game,game.angle,game.power+3);
@@ -345,10 +405,22 @@ function drawAim(){
   ctx.beginPath();ctx.moveTo(a.x-29,a.y-24);ctx.lineTo(px,py);
   ctx.lineTo(a.x+20,a.y-35);ctx.stroke();
   const prediction=cachedPrediction();
+  if(mark){
+    ctx.save();ctx.translate(mark.x,mark.y);
+    ctx.strokeStyle="#4efff6";ctx.lineWidth=3;
+    ctx.shadowColor="#003852";ctx.shadowBlur=6;
+    for(let k=0;k<4;k++){
+      ctx.rotate(Math.PI/2);ctx.beginPath();
+      ctx.moveTo(11,25);ctx.lineTo(25,25);ctx.lineTo(25,11);ctx.stroke();
+    }
+    ctx.restore();
+  }
   for(let i=1;i<prediction.points.length;i++){
     const point=prediction.points[i];
-    ctx.fillStyle=`rgba(255,250,190,${Math.max(.22,.9-i*.017)})`;
-    ctx.beginPath();ctx.arc(point.x,point.y,Math.max(2,5-i*.06),0,Math.PI*2);ctx.fill();
+    const flash=!reducedMotion && Math.floor(clock*17)%prediction.points.length===i;
+    ctx.fillStyle=flash?"#70fff8":"#fff7c0";
+    ctx.strokeStyle="#122447aa";ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(point.x,point.y,flash?8:Math.max(3,5-i*.04),0,Math.PI*2);ctx.stroke();ctx.fill();
   }
   if(prediction.hit){
     const {x,y,kind}=prediction.hit;
@@ -505,6 +577,17 @@ function draw(){
   if(p&&p.active)drawWheel(p.x,p.y,p.angle,1,p.type);
   drawBounceHalo();
   drawDebris();
+  for(const pop of game.popups){
+    ctx.save();
+    const age=1-pop.life;
+    ctx.globalAlpha=Math.min(1,pop.life*4);
+    ctx.translate(clamp(pop.x,48,952),Math.max(55,pop.y-26-(reducedMotion?0:age*75)));
+    ctx.font="italic 1000 29px system-ui";ctx.textAlign="center";
+    ctx.strokeStyle="#09122d";ctx.lineWidth=6;
+    ctx.fillStyle=pop.value>=650?"#caff54":"#fff3af";
+    ctx.strokeText("+"+pop.value,0,0);ctx.fillText("+"+pop.value,0,0);
+    ctx.restore();
+  }
   if(game.phase==="won"&&!reducedMotion){
     const t=game.celebration;
     for(let i=0;i<22;i++){
