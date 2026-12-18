@@ -38,6 +38,18 @@ with sync_playwright() as pw:
         assert counts()==(4,18)
         assert p.locator(".bb-tracks svg:visible").count()==9
         assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        p.select_option('#routeOnly','profile')
+        assert counts()==(1,9)
+        lines=p.locator('.bb-common-scale polyline').evaluate_all(
+            "nodes=>nodes.map(n=>n.points.getItem(n.points.length-1).x)")
+        assert len(lines)==9 and 63 < min(lines) < 64 and 282 < max(lines) < 284
+        p.fill('#routeKm','25')
+        assert counts()==(1,2)
+        assert p.locator('.bb-common-scale polyline').first.evaluate(
+            "n=>n.points.getItem(n.points.length-1).x")==min(lines)
+        assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        p.click('#clearFiltersBtn')
+        p.select_option('#routeOnly','yes')
         links=p.locator('.bb-tracks a').evaluate_all("links=>links.map(a=>[a.href,a.firstChild.textContent])")
         for url,name in links:
             p.goto(url,wait_until='domcontentloaded')

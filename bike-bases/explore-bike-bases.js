@@ -269,18 +269,37 @@
           svg.setAttribute("viewBox", "0 0 300 52");
           svg.setAttribute("preserveAspectRatio", "none");
           svg.setAttribute("aria-hidden", "true");
+          const compare = els.only.value === "profile";
+          const points = compare ? profile.common : profile.line;
+          const end = points.split(" ").pop().split(",")[0];
+          if (compare) {
+            svg.classList.add("bb-common-scale");
+            for (const x of [0, 75, 150, 225, 300]) {
+              const grid = document.createElementNS(ns, "path");
+              grid.setAttribute("d", "M" + x + " 0V52");
+              grid.setAttribute("stroke", "#a4cfc4");
+              svg.append(grid);
+            }
+          }
           const area = document.createElementNS(ns, "polygon");
-          area.setAttribute("points", "0,52 " + profile.line + " 300,52");
+          area.setAttribute("points", "0,52 " + points + " " + end + ",52");
           area.setAttribute("fill", "#9de0c6");
           const ridge = document.createElementNS(ns, "polyline");
-          ridge.setAttribute("points", profile.line);
+          ridge.setAttribute("points", points);
           ridge.setAttribute("fill", "none");
           ridge.setAttribute("stroke", "#116356");
           ridge.setAttribute("stroke-width", "2");
           ridge.setAttribute("vector-effect", "non-scaling-stroke");
           svg.append(area, ridge);
+          if (compare) {
+            const {km, bottom, top} = profile.scale;
+            const axis = document.createElement("small");
+            axis.textContent = "Escala comuna · 0–" + km + " km · " + bottom + "–" + top + " m";
+            link.append(axis);
+          }
           const label = document.createElement("small");
-          label.textContent = "Altitud GPX · " + profile.low + "–" + profile.high + " m · Escala pròpia";
+          label.textContent = "Altitud GPX · " + profile.low + "–" + profile.high + " m" +
+            (compare ? " · Track: " + (profile.meters / 1000).toLocaleString("ca", {maximumFractionDigits: 2}) + " km" : " · Escala pròpia");
           link.append(svg, label);
         }
         details.append(link);
@@ -326,6 +345,7 @@
         ...route, gain: route.ascentM ?? route.elevationGainM,
         page: izarpe ? "./route.html" : "./base-route.html"
       })).filter(route =>
+        (els.only.value !== "profile" || (izarpe && window.IZARPE_PROFILES?.[route.id])) &&
         (baseMatch || normalize(route.name).includes(text)) &&
         (!mode || route.mode === mode) &&
         within(route.distanceKm, els.km) && within(route.gain, els.gain)
