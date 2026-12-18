@@ -497,3 +497,7 @@ body {
 .bb-range strong { grid-column: 1 / -1; }
 .bb-range label, .bb-range input { min-width: 0; width: 100%; }
 .bb-range input:invalid { border-color: #b42318; }
+.bb-service-filters label { font-size: 12px; min-height: 36px; cursor: pointer; }
+.bb-service-filters label:has(:checked) { background: #d2f5e8; color: #074a38; }
+.bb-service-count { background: white; color: #124939; border-radius: 1em; padding: 2px 6px; }
+.bb-service-note { font-size: .85rem; line-height: 1.45; color: #405466; }

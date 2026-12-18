@@ -173,13 +173,19 @@
       bikeStorage: "🔒 Guarda-bicis",
       repair: "🔧 Taller",
       bikeWash: "🚿 Rentat",
-      rental: "🚲 Lloguer"
+      rental: "🚲 Lloguer",
+      ebikeRental: "Lloguer d’e-bike",
+      ebikeCharging: "Càrrega d’e-bike",
+      tourGuide: "Guiatge",
+      earlyBreakfast: "Esmorzar d’hora",
+      freshWater: "Aigua fresca",
+      sportMassage: "Massatge esportiu"
     };
 
     return Object.entries(labels)
       .filter(([key]) =>
         item.detail.services &&
-        item.detail.services[key]
+        item.detail.services[key] === true
       )
       .map(([, label]) =>
         '<span>' + label + '</span>'
@@ -398,7 +404,7 @@
 
       if (
         requiredServices.some(
-          key => !(d.services && d.services[key])
+          key => d.services?.[key] !== true
         )
       ) {
         return false;
@@ -432,6 +438,16 @@
       return b.rating.score - a.rating.score;
     });
 
+    for (const input of els.serviceFilters) {
+      const count = result.filter(item => item.detail.services?.[input.value] === true).length;
+      let badge = input.parentElement.querySelector(".bb-service-count");
+      if (!badge) {
+        badge = document.createElement("span");
+        badge.className = "bb-service-count";
+        input.parentElement.append(badge);
+      }
+      badge.textContent = String(count);
+    }
     state.filtered = result;
     renderList();
     renderMap();

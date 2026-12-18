@@ -24,6 +24,21 @@ with sync_playwright() as pw:
             return p.locator('.bb-result-card').count(),p.locator('.bb-tracks a').count()
         print(w,counts(),p.evaluate("document.documentElement.scrollWidth"),p.inner_text('#routeSummary'))
         assert counts()==(12,18)
+        for key,expected in [("ebikeRental",(2,9)),("ebikeCharging",(2,3)),
+                             ("earlyBreakfast",(2,3)),("tourGuide",(3,3)),
+                             ("freshWater",(1,3)),("sportMassage",(2,3))]:
+            option=p.locator(f'.serviceFilter[value="{key}"]')
+            assert option.locator('..').locator('.bb-service-count').inner_text()==str(expected[0])
+            option.check()
+            assert counts()==expected,(key,counts())
+            option.uncheck()
+        p.check('[value="ebikeCharging"]')
+        p.check('[value="tourGuide"]')
+        assert counts()==(1,0) and 'Monells' in p.inner_text('#bikeBaseList')
+        p.select_option('#routeOnly','yes')
+        assert counts()==(0,0)
+        p.click('#clearFiltersBtn')
+        assert counts()==(12,18)
         p.fill("#routeMinKm","40")
         p.fill("#routeKm","60")
         p.fill("#routeMinGain","700")

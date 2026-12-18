@@ -117,7 +117,7 @@
       </div>
       <p id="routeSummary" role="status"></p>
       <div class="bb-service-filters">
-        <span>Serveis:</span>
+        <span>Serveis de la base</span>
 
         <label>
           <input type="checkbox" value="bikeStorage" class="serviceFilter">
@@ -139,6 +139,12 @@
           Lloguer
         </label>
 
+        <label><input type="checkbox" value="ebikeRental" class="serviceFilter"> Lloguer d’e-bike</label>
+        <label><input type="checkbox" value="ebikeCharging" class="serviceFilter"> Càrrega d’e-bike</label>
+        <label><input type="checkbox" value="tourGuide" class="serviceFilter"> Guiatge</label>
+        <label><input type="checkbox" value="earlyBreakfast" class="serviceFilter"> Esmorzar d’hora</label>
+        <label><input type="checkbox" value="freshWater" class="serviceFilter"> Aigua fresca</label>
+        <label><input type="checkbox" value="sportMassage" class="serviceFilter"> Massatge esportiu</label>
         <button
           class="bb-clear-button"
           id="clearFiltersBtn"
@@ -147,6 +153,8 @@
           Netejar filtres
         </button>
       </div>
+      <p class="bb-service-note">Cada xifra indica quantes bases encaixen si afegeixes el servei. Només comptem serveis indicats al catàleg. Confirma disponibilitat i reserva amb la base.</p>
+
 
       <div class="bb-location-status" id="locationStatus"></div>
     </section>
