@@ -1,0 +1,58 @@
+body.rr-page[data-play-arcade="rumble"]{background:radial-gradient(ellipse at 50% 20%,#20274c,#070b19 72%);--pa-panel:#151f38;--pa-panel-deep:#0b152d;--pa-edge:#374766;--pa-gold:#ffb654;--pa-mint:#74f6e5;--rr-panel:#121d39;--rr-acid:#caff54;--rr-border:#374766;font-family:system-ui,sans-serif}
+.rr-page .rr-header{background:#080e20;min-height:42px;padding:5px 4vw}
+.rr-page .rr-main{max-width:980px;padding:10px 12px}
+.rr-page .rr-hero{margin:0 0 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rr-page .rr-hero h1{font:italic 1000 clamp(24px,4vw,47px)/1 system-ui;letter-spacing:-.07em;text-shadow:0 4px #a43764;white-space:nowrap}
+.rr-page h1 span{color:#ffb548}
+.rr-page .rr-intro,.rr-page .rr-level-chooser small,.rr-page .rr-kicker{display:none}
+.rr-page .rr-level-chooser{padding:0;min-width:0;background:none;border:0;width:38%;max-width:255px}
+.rr-page .rr-level-chooser label{position:absolute;clip-path:inset(100%)}
+.rr-page #levelSelect{padding:8px;margin:0;background:#192645;border-color:#516282}
+.rr-page .rr-scoreboard{margin-bottom:7px;gap:6px}
+.rr-page .rr-scoreboard>div{background:#131e39;border:1px solid #394765;padding:5px 10px;border-radius:10px}
+.rr-page .rr-scoreboard strong{font:900 19px system-ui}
+.rr-page .rr-game-shell{border-radius:16px;border:2px solid #4f5c80;box-shadow:0 8px 30px #03051080}
+body.rr-page[data-play-arcade] #gameCanvas{image-rendering:auto}
+.rr-page .rr-stage-title{background:none;border:none}
+.rr-page .rr-stage-tip{background:#0b1539dc;color:#fff;bottom:2px;padding:4px 10px}
+.rr-page .rr-status{margin:6px 0;padding:5px;min-height:0}
+.rr-page .rr-actions{margin-top:5px}
+.rr-page .rr-btn{border-radius:10px}
+@media(max-width:600px){
+.rr-page .rr-header{min-height:36px}.rr-page .rr-main{padding:8px 5px}
+.rr-page .rr-hero h1{font-size:clamp(17px,5.5vw,27px)}
+.rr-page #levelSelect{font-size:12px;padding:6px}
+.rr-page .rr-scoreboard>div{padding:4px;gap:0}
+.rr-page .rr-scoreboard span{font-size:9px}
+.rr-page .rr-trajectory-hint{display:none}
+}
+.rr-page .rr-stage-tip{position:static;max-width:none;border:0;border-radius:0;text-align:center;padding:6px;background:#141e39}
+.rr-page .rr-trajectory-hint{background:#101833cf;border:1px solid #fff3;color:#d0f7ff}
+@media(max-width:680px){
+.rr-page .rr-wheel-card{top:29px;left:5px;padding:3px 6px}
+.rr-page .rr-wheel-card small,.rr-page .rr-wheel-card p{display:none}
+.rr-page .rr-wheel-card>span{width:17px;height:17px;font-size:10px}
+.rr-page .rr-stage-tip{font-size:11px}
+}
+@media(orientation:landscape) and (max-height:520px) and (min-width:640px){
+.rr-page .rr-header,.rr-page .rr-hero h1,.rr-page .rr-status,.rr-page .rr-stage-tip,.rr-page .rr-trajectory-hint{display:none}
+.rr-page .rr-main{display:grid;grid-template-columns:minmax(0,1fr) 175px;gap:6px;padding:4px;max-width:calc(177dvh + 183px)}
+.rr-page .rr-hero{grid-column:2;grid-row:1;margin:0}
+.rr-page .rr-level-chooser{width:100%}
+.rr-page .rr-game-shell{grid-column:1;grid-row:1/5;align-self:start}
+.rr-page .rr-scoreboard,.rr-page .rr-actions{grid-column:2;grid-template-columns:1fr 1fr;margin:0;gap:4px}
+.rr-page .rr-scoreboard>div{padding:3px;flex-direction:column}
+.rr-page .rr-scoreboard span,.rr-page .rr-btn{font-size:10px}
+.rr-page .rr-btn{min-height:34px;padding:4px}
+.rr-page .rr-aim-panel,.rr-page .rr-help,.rr-page .rr-footer{grid-column:1/-1}
+}
+.rr-page .rr-level-chooser{grid-template-columns:minmax(0,1fr)}
+.rr-page #levelSelect{width:100%;min-width:0}
+.rr-target-bar{display:flex;align-items:center;gap:8px;grid-column:1/-1}
+#arcButton{border:1px solid #61e9e3;background:#123647;color:#9bfff1;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:800;flex-shrink:0}
+.rr-page .rr-impact-notice{top:15%;left:44%;font-size:clamp(15px,3vw,34px);letter-spacing:-.03em}
+@media(max-width:600px){.rr-page .rr-status{font-size:12px}#arcButton{font-size:12px;padding:10px 7px}}
+@media(orientation:landscape) and (max-height:520px) and (min-width:640px){
+.rr-target-bar{grid-column:2;grid-row:4}
+#arcButton{width:100%}
+}

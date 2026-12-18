@@ -125,7 +125,7 @@ export function newGame(index=0){
     id:++serial,kind:"bomb",x,y,r:17,dead:false}));
   return {levelIndex:clamp(index|0,0,LEVELS.length-1),levelName:level.name,
     phase:"aim",shotsLeft:level.shots,shotsTotal:level.shots,
-    angle:42,power:77,score:0,combo:0,shotCount:0,shotTime:0,
+    angle:42,power:77,popups:[],score:0,combo:0,shotCount:0,shotTime:0,
     blocks:entities,robots,bombs,projectile:null,debris:[],pulses:[],
     shake:0,celebration:0,notice:"Arrossega la roda enrere i deixa-la anar!",
     lastResult:null};
@@ -192,25 +192,29 @@ function sparks(g,x,y,color,count=12){
   }
   if(g.debris.length>170)g.debris.splice(0,g.debris.length-170);
 }
+function award(g,value,x,y){
+  g.score+=value;
+  g.popups.push({x,y,value,life:1});
+}
 function damageBlock(g,b,impulse,x=b.x,y=b.y){
   if(b.dead||impulse<19)return;
   const material=MATERIAL[b.material];
   b.hp-=Math.max(0,impulse)*(b.material==="steel"?.36:b.material==="wood"?.75:1.06);
   if(b.hp<=0){
-    b.dead=true;g.score+=material.score+(g.combo++*10);
+    b.dead=true;award(g,material.score+(g.combo++*10),x,y);
     sparks(g,x,y,b.material==="glass"?"#96f6ff":b.material==="steel"?"#8cb6cb":"#ffca83",17);
     g.shake=Math.max(g.shake,5);
   }
 }
 function eliminateRobot(g,t,x=t.x,y=t.y){
   if(t.dead)return;
-  t.dead=true;g.score+=650+(g.combo++*90);
-  g.notice="OBJECTIU DESTRUÏT! +650";
+  t.dead=true;award(g,650+(g.combo++*90),x,y);
+  g.notice="OBJECTIU DESTRUÏT! +"+g.popups.at(-1).value;
   sparks(g,x,y,"#fbef76",27);g.shake=Math.max(g.shake,10);
 }
 function explode(g,b){
   if(b.dead)return;
-  b.dead=true;g.score+=350;g.shake=15;
+  b.dead=true;award(g,350,b.x,b.y);g.shake=15;
   sparks(g,b.x,b.y,"#ff765f",50);
   for(const t of g.robots){
     if(!t.dead && centerDist(t,b)<145)eliminateRobot(g,t);
@@ -259,6 +263,7 @@ function shockwave(g,x,y,radius=145){
 }
 export function predictShot(g){
   if(g.phase!=="aim")return {points:[],hit:null};
+  const radius=upcomingShot(g).id==="drill"?17:18;
   const theta=g.angle*Math.PI/180,velocity=115+g.power*5.1;
   let x=WORLD.anchor.x,y=WORLD.anchor.y,
     vx=Math.cos(theta)*velocity,vy=-Math.sin(theta)*velocity;
@@ -268,17 +273,17 @@ export function predictShot(g){
     vy+=650*dt;vx*=Math.exp(-.045*dt);
     x+=vx*dt;y+=vy*dt;
     if(i%6===0)points.push({x,y});
-    if(x>WORLD.width+20||y>WORLD.ground-18||y<-90)break;
-    const circle={x,y,r:18};
+    if(x>WORLD.width+20||y>WORLD.ground-radius||y<-90)break;
+    const circle={x,y,r:radius};
     let hit=null;
     for(const b of g.blocks){
       if(!b.dead && circleBox(circle,b)){hit={x,y,kind:"block",material:b.material};break;}
     }
     if(!hit)for(const t of g.robots){
-      if(!t.dead&&Math.hypot(x-t.x,y-t.y)<18+t.r){hit={x,y,kind:"robot"};break;}
+      if(!t.dead&&Math.hypot(x-t.x,y-t.y)<radius+t.r){hit={x,y,kind:"robot"};break;}
     }
     if(!hit)for(const b of g.bombs){
-      if(!b.dead&&Math.hypot(x-b.x,y-b.y)<18+b.r){hit={x,y,kind:"bomb"};break;}
+      if(!b.dead&&Math.hypot(x-b.x,y-b.y)<radius+b.r){hit={x,y,kind:"bomb"};break;}
     }
     if(hit){points.push({x,y});return {points,hit};}
   }
@@ -488,6 +493,10 @@ export function step(g,elapsed){
     }
     for(const ring of g.pulses)ring.elapsed+=dt;
     g.pulses=g.pulses.filter(ring=>ring.elapsed<ring.duration);
+    if(g.popups.length){
+      for(const pop of g.popups)pop.life-=dt;
+      g.popups=g.popups.filter(pop=>pop.life>0);
+    }
     g.shake=Math.max(0,g.shake-30*dt);
     g.celebration=Math.max(0,g.celebration-dt);
   }

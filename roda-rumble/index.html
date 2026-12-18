@@ -8,6 +8,7 @@
   <title>RodaRumble · BiciPark Play</title>
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="../css/play-arcade.css">
+  <link rel="stylesheet" href="./harbor.css">
 </head>
 <body data-play-arcade="rumble" class="rr-page">
   <header class="rr-header">
@@ -69,7 +70,10 @@
         <button id="resultButton" type="button" class="rr-btn rr-btn-primary">SEGÜENT NIVELL</button>
       </div>
     </section>
-    <p id="gameStatus" class="rr-status" role="status" aria-live="polite">Arrossega cap enrere per preparar el llançament.</p>
+    <div class="rr-target-bar">
+      <button id="arcButton" type="button" hidden>Passa a tir alt</button>
+      <p id="gameStatus" class="rr-status" role="status" aria-live="polite">Arrossega cap enrere per preparar el llançament.</p>
+    </div>
     <section class="rr-actions" aria-label="Controls del joc">
       <button id="fireButton" class="rr-btn rr-btn-primary" type="button">🎯 LLANÇA LA RODA</button>
       <button id="turboButton" class="rr-btn rr-btn-turbo" type="button" disabled>✦ HABILITAT ESPECIAL</button>
@@ -88,7 +92,7 @@
         <input type="range" id="powerInput" min="15" max="100" value="77" step="1">
       </div>
     </section>
-    <p id="gameInstructions" class="rr-help"><b>ARROSSEGA</b> la roda cap enrere i deixa-la anar. La línia de punts prediu el primer impacte, sense turbo. També pots ajustar l'angle i la potència i prémer <b>Espai</b>. Durant el vol, prem <b>Espai</b> o <b>Habilitat especial</b> per activar-la una sola vegada: roda martell, ona expansiva o trepant. P o Esc pausa la partida. L'acer és resistent, el vidre fràgil i els bidons vermells exploten.</p>
+    <p id="gameInstructions" class="rr-help"><b>TOCA</b> una torre per apuntar sense disparar. Canvia el tir per provar un altre angle. Durant el vol, toca el camp per activar l’habilitat. També pots arrossegar la roda cap enrere i deixa-la anar. La línia de punts prediu el primer impacte, sense turbo. També pots ajustar l'angle i la potència i prémer <b>Espai</b>. Durant el vol, prem <b>Espai</b> o <b>Habilitat especial</b> per activar-la una sola vegada: roda martell, ona expansiva o trepant. P o Esc pausa la partida. L'acer és resistent, el vidre fràgil i els bidons vermells exploten.</p>
     <footer class="rr-footer">Joc original de BiciPark · 10 nivells · Sense anuncis · Sense dades personals · Marques guardades al navegador</footer>
   </main>
   <script src="../js/play-arcade-art.js"></script>

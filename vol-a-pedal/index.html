@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ca">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vol a pedal · BiciPark</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#092531;color:#fff9e9;font:16px system-ui}main{max-width:1120px;margin:auto;padding:2vw}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}a{color:#8ce5cd;text-decoration:none;font-weight:bold}h1{font-size:clamp(25px,4vw,48px);letter-spacing:-.05em;margin:8px 0}em{color:#ffb65c}button,select{font:bold 16px system-ui;border:none;border-radius:14px;padding:13px;background:#204554;color:white;cursor:pointer}button:active,.on{transform:translateY(2px);filter:brightness(.85)}section{position:relative;overflow:hidden;border-radius:20px;background:#8fd7db}canvas{display:block;width:100%;touch-action:none}#panel{position:absolute;inset:0;display:grid;place-content:center;background:#06253444;text-align:center}#panel[hidden]{display:none}#panel div{background:#0b2936f5;padding:clamp(12px,3vw,30px);border-radius:20px;max-width:420px;margin:12px}h2,p{margin:0 0 12px}#go,#ride{background:#ffbb59;color:#132f38}#fly{background:#86e6ce;color:#132f38}footer{margin:12px 0}footer button{flex:1;touch-action:none;user-select:none;-webkit-user-select:none}small{color:#b4d2d7}.row{margin-bottom:10px}#hud{font-weight:bold;font-variant-numeric:tabular-nums}progress{width:100%;height:8px;accent-color:#ffc260} @media(max-width:650px){body,button,select{font-size:13px}button,select{padding:10px}footer button{min-height:54px}header,.row,footer{gap:5px}#panel div{max-width:310px}section{border-radius:10px}}
+@media(orientation:landscape) and (max-height:540px){main{padding:0 2vw}header,small{display:none}.row{margin:4px 0}.row button,select{padding:5px}section{width:min(100%,calc((100dvh - 55px)*1.84));margin:auto}footer{position:fixed;bottom:2px;left:1%;right:1%;margin:0;pointer-events:none}footer button{pointer-events:auto;flex:0 0 22%;font-size:13px}}
+body{background:radial-gradient(ellipse at 30% 0,#163f50,#061725 78%);min-height:100vh}
+main{max-width:1060px}section{box-shadow:0 20px 60px #0005;border:1px solid #fff3}
+#panel{background:linear-gradient(90deg,transparent 30%,#061d3477);justify-content:end;padding-right:3%}
+#panel div{text-align:left;background:#08263bec;border:1px solid #fff4;box-shadow:0 12px 30px #102e4755;max-width:380px}
+h2{font-size:clamp(20px,3vw,34px);letter-spacing:-.04em}#go{width:100%}#msg{line-height:1.55;color:#d4eeee}
+@media(max-width:740px){#panel{position:relative;padding:0;display:block;background:#092531}#panel div{max-width:none;margin:0;padding:13px;border:none;border-radius:0}#panel[hidden]{display:none}h2,#msg{margin-bottom:5px}}
+@media(orientation:landscape) and (max-height:540px){#panel{position:absolute;display:grid;justify-content:center}#panel div{max-width:320px}}
+</style>
+<main>
+<header><a href="../">← BiciPark</a><h1>Vol <em>a pedal</em></h1><button id="restart" aria-label="Reinicia el nivell">↻</button></header>
+<div class="row"><select id="level" aria-label="Tria el nivell"><option>01 · Vall del Vent</option><option>02 · Serra Blava</option><option>03 · Cims de Foc</option></select><span id="hud"></span><button id="pause">Pausa</button></div>
+<section>
+<canvas id="scene" width="960" height="500" aria-label="Cursa de bicicleta i parapent per travessar barrancs i recollir anelles"></canvas>
+<div id="panel"><div><h2 id="title">De la pista al cel</h2><p id="msg">Pedala fins a la rampa. A l’aire, mantén la vela oberta per travessar el barranc. Deixa-la anar per aterrar.</p><button id="go">Comença</button></div></div>
+<progress id="progress" value="0" max="1" aria-label="Progrés"></progress>
+</section>
+<footer><button id="ride">Pedala · →</button><button id="fly">Obre la vela · Espai</button></footer>
+<small>Mantén premuts els botons o les tecles. Els corrents turquesa et fan pujar amb la vela oberta. Recull anelles i aterra després de la bandera. P pausa · R reinicia.</small>
+</main>
+<script src="engine.js"></script><script src="alps.js"></script><script src="game.js"></script>
+</html>
