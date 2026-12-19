@@ -195,15 +195,22 @@
 
   const ranges = [[els.minKm, els.km], [els.minGain, els.gain]];
   const [speed, stops, limit] = ["rideSpeed", "rideStops", "rideLimit"].map(id => document.getElementById(id));
-  const inputs = [...ranges.flat(), speed, stops, limit];
-  function estimate(km) {
+  const climb = document.getElementById("rideClimb");
+  const inputs = [...ranges.flat(), speed, stops, limit, climb];
+  function estimate(km, gain) {
     if (!speed.value || !Number.isFinite(km)) return null;
-    return Math.ceil(km * 60 / speed.valueAsNumber) + Number(stops.value);
+    let extra = 0;
+    if (climb.valueAsNumber > 0) {
+      if (!Number.isFinite(gain)) return null;
+      extra = gain * climb.valueAsNumber / 100;
+    }
+    return Math.ceil(km * 60 / speed.valueAsNumber + extra) + Number(stops.value);
   }
   const hasRange = () => inputs.some(input => input.value || input.validity.badInput);
 
   function rangeError() {
-    if (!speed.validity.valid || (!speed.value && (stops.value || limit.value))) {
+    if (!climb.validity.valid) return "El marge de pujada ha de ser zero o positiu.";
+    if (!speed.validity.valid || (!speed.value && (stops.value || limit.value || climb.valueAsNumber > 0))) {
       return "Indica una velocitat mitjana d’almenys 0,1 km/h.";
     }
     if (!stops.validity.valid || !limit.validity.valid || stops.valueAsNumber >= limit.valueAsNumber) {
@@ -307,6 +314,8 @@
           const minutes = route.minutes;
           time.textContent = [
             minutes !== null && "Temps estimat · " + Math.floor(minutes / 60) + " h " + minutes % 60 + " min",
+            climb.valueAsNumber > 0 && "Pujada inclosa · +" +
+              (route.gain * climb.valueAsNumber / 100).toLocaleString("ca", {maximumFractionDigits: 2}) + " min",
             route.duration && "Catàleg · " + route.duration
           ].filter(Boolean).join(" / ");
           link.append(time);
@@ -396,12 +405,13 @@
       item.matches = (routes || []).map(route => ({
         matchedPlaces: text ? (route.pois || route.highlights?.map(h => h.title) || [])
           .filter(place => normalize(place).includes(text)) : [],
-        ...route, minutes: estimate(route.distanceKm), gain: route.ascentM ?? route.elevationGainM,
+        ...route, minutes: estimate(route.distanceKm, route.ascentM ?? route.elevationGainM), gain: route.ascentM ?? route.elevationGainM,
         page: izarpe ? "./route.html" : "./base-route.html"
       })).filter(route =>
         (els.only.value !== "profile" || (izarpe && window.IZARPE_PROFILES?.[route.id])) &&
         (baseMatch || normalize(route.name).includes(text) || route.matchedPlaces.length) &&
         (!mode || route.mode === mode) &&
+        (!(climb.valueAsNumber > 0) || route.minutes !== null) &&
         (!limit.value || (route.minutes !== null && route.minutes <= limit.valueAsNumber)) &&
         within(route.distanceKm, ...ranges[0]) && within(route.gain, ...ranges[1])
       ).sort((a, b) => a.distanceKm - b.distanceKm);
