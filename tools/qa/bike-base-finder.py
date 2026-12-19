@@ -24,6 +24,21 @@ with sync_playwright() as pw:
             return p.locator('.bb-result-card').count(),p.locator('.bb-tracks a').count()
         print(w,counts(),p.evaluate("document.documentElement.scrollWidth"),p.inner_text('#routeSummary'))
         assert counts()==(12,18)
+        p.click(".bb-time summary")
+        p.fill("#rideLimit","100")
+        assert counts()==(0,0) and "velocitat" in p.inner_text("#routeSummary")
+        p.fill("#rideSpeed","15")
+        assert counts()==(2,4)
+        p.fill("#rideStops","10")
+        assert counts()==(2,3)
+        assert "Temps estimat · 1 h 40 min" in p.inner_text("#bikeBaseList")
+        assert "Catàleg · 45 min" in p.inner_text("#bikeBaseList")
+        p.fill("#rideLimit","99")
+        assert counts()==(2,2)
+        p.fill("#rideStops","99")
+        assert counts()==(0,0) and "pauses" in p.inner_text("#routeSummary")
+        p.click("#clearFiltersBtn")
+        assert counts()==(12,18) and not p.input_value("#rideSpeed")
         for key,expected in [("ebikeRental",(2,9)),("ebikeCharging",(2,3)),
                              ("earlyBreakfast",(2,3)),("tourGuide",(3,3)),
                              ("freshWater",(1,3)),("sportMassage",(2,3))]:

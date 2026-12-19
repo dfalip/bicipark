@@ -194,9 +194,21 @@
   }
 
   const ranges = [[els.minKm, els.km], [els.minGain, els.gain]];
-  const hasRange = () => ranges.flat().some(input => input.value || input.validity.badInput);
+  const [speed, stops, limit] = ["rideSpeed", "rideStops", "rideLimit"].map(id => document.getElementById(id));
+  const inputs = [...ranges.flat(), speed, stops, limit];
+  function estimate(km) {
+    if (!speed.value || !Number.isFinite(km)) return null;
+    return Math.ceil(km * 60 / speed.valueAsNumber) + Number(stops.value);
+  }
+  const hasRange = () => inputs.some(input => input.value || input.validity.badInput);
 
   function rangeError() {
+    if (!speed.validity.valid || (!speed.value && (stops.value || limit.value))) {
+      return "Indica una velocitat mitjana d’almenys 0,1 km/h.";
+    }
+    if (!stops.validity.valid || !limit.validity.valid || stops.valueAsNumber >= limit.valueAsNumber) {
+      return "Indica minuts enters i deixa temps per pedalar després de les pauses.";
+    }
     if (ranges.flat().some(input => !input.validity.valid)) {
       return "Introdueix valors numèrics iguals o superiors a zero.";
     }
@@ -290,6 +302,15 @@
           Number.isFinite(route.distanceKm) && route.distanceKm.toLocaleString("ca") + " km",
           Number.isFinite(route.gain) && route.gain + " m+"].filter(Boolean).join(" · ");
         link.append(route.name, metrics);
+        if (route.duration || route.minutes !== null) {
+          const time = document.createElement("small");
+          const minutes = route.minutes;
+          time.textContent = [
+            minutes !== null && "Temps estimat · " + Math.floor(minutes / 60) + " h " + minutes % 60 + " min",
+            route.duration && "Catàleg · " + route.duration
+          ].filter(Boolean).join(" / ");
+          link.append(time);
+        }
         if (route.matchedPlaces.length) {
           const places = document.createElement("small");
           places.textContent = "Destacats · " + route.matchedPlaces.join(" · ");
@@ -375,12 +396,13 @@
       item.matches = (routes || []).map(route => ({
         matchedPlaces: text ? (route.pois || route.highlights?.map(h => h.title) || [])
           .filter(place => normalize(place).includes(text)) : [],
-        ...route, gain: route.ascentM ?? route.elevationGainM,
+        ...route, minutes: estimate(route.distanceKm), gain: route.ascentM ?? route.elevationGainM,
         page: izarpe ? "./route.html" : "./base-route.html"
       })).filter(route =>
         (els.only.value !== "profile" || (izarpe && window.IZARPE_PROFILES?.[route.id])) &&
         (baseMatch || normalize(route.name).includes(text) || route.matchedPlaces.length) &&
         (!mode || route.mode === mode) &&
+        (!limit.value || (route.minutes !== null && route.minutes <= limit.valueAsNumber)) &&
         within(route.distanceKm, ...ranges[0]) && within(route.gain, ...ranges[1])
       ).sort((a, b) => a.distanceKm - b.distanceKm);
       if ((!baseMatch || els.only.value || hasRange()) && !item.matches.length) {
@@ -454,7 +476,7 @@
   }
 
   function clearFilters() {
-    ranges.flat().forEach(input => { input.value = ""; });
+    inputs.forEach(input => { input.value = ""; });
     els.only.value = "";
     els.search.value = "";
     els.type.value = "";
@@ -561,7 +583,7 @@
   }
 
   [
-    ...ranges.flat(), els.only,
+    ...inputs, els.only,
     els.search,
     els.type,
     els.mode,
