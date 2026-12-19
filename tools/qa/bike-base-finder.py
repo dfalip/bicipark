@@ -1,0 +1,137 @@
+"""Run with Python Playwright and Chromium. External network requests are blocked."""
+from playwright.sync_api import sync_playwright
+from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+from threading import Thread
+from pathlib import Path
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def __init__(self,*args):
+        super().__init__(*args,directory=str(Path(__file__).resolve().parents[2]))
+    def log_message(self,*args):pass
+server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
+Thread(target=server.serve_forever,daemon=True).start()
+with sync_playwright() as pw:
+    b=pw.chromium.launch(executable_path='/usr/bin/chromium')
+    for w in [390,1366]:
+        p=b.new_page(viewport=dict(width=w,height=850),has_touch=w==390)
+        errors=[]
+        p.on('pageerror',lambda e: errors.append(str(e)))
+        p.route('**/*',lambda r:r.continue_() if r.request.url.startswith('http://127.') else r.abort())
+        p.goto(f'http://127.0.0.1:{server.server_port}/bike-bases/explore.html')
+        p.locator('.bb-tracks').first.wait_for()
+        def counts():
+            return p.locator('.bb-result-card').count(),p.locator('.bb-tracks a').count()
+        print(w,counts(),p.evaluate("document.documentElement.scrollWidth"),p.inner_text('#routeSummary'))
+        assert counts()==(12,18)
+        p.click(".bb-time summary")
+        p.fill("#rideLimit","100")
+        assert counts()==(0,0) and "velocitat" in p.inner_text("#routeSummary")
+        p.fill("#rideSpeed","15")
+        assert counts()==(2,4)
+        p.fill("#rideStops","10")
+        assert counts()==(2,3)
+        assert "Temps estimat · 1 h 40 min" in p.inner_text("#bikeBaseList")
+        assert "Catàleg · 45 min" in p.inner_text("#bikeBaseList")
+        p.fill("#rideClimb","2")
+        assert counts()==(1,1)
+        assert "Temps estimat · 0 h 58 min" in p.inner_text("#bikeBaseList")
+        assert "+0,74 min" in p.inner_text("#bikeBaseList")
+        p.fill("#rideClimb","-1")
+        assert counts()==(0,0) and "marge" in p.inner_text("#routeSummary")
+        p.fill("#rideClimb","0")
+        assert counts()==(2,3)
+        p.fill("#rideLimit","99")
+        assert counts()==(2,2)
+        p.fill("#rideStops","99")
+        assert counts()==(0,0) and "pauses" in p.inner_text("#routeSummary")
+        p.click("#clearFiltersBtn")
+        assert counts()==(12,18) and not p.input_value("#rideSpeed") and not p.input_value("#rideClimb")
+        for key,expected in [("ebikeRental",(2,9)),("ebikeCharging",(2,3)),
+                             ("earlyBreakfast",(2,3)),("tourGuide",(3,3)),
+                             ("freshWater",(1,3)),("sportMassage",(2,3))]:
+            option=p.locator(f'.serviceFilter[value="{key}"]')
+            assert option.locator('..').locator('.bb-service-count').inner_text()==str(expected[0])
+            option.check()
+            assert counts()==expected,(key,counts())
+            option.uncheck()
+        p.check('[value="ebikeCharging"]')
+        p.check('[value="tourGuide"]')
+        assert counts()==(1,0) and 'Monells' in p.inner_text('#bikeBaseList')
+        p.select_option('#routeOnly','yes')
+        assert counts()==(0,0)
+        p.click('#clearFiltersBtn')
+        assert counts()==(12,18)
+        p.fill("#routeMinKm","40")
+        p.fill("#routeKm","60")
+        p.fill("#routeMinGain","700")
+        p.fill("#routeGain","900")
+        assert counts()==(3,4), counts()
+        p.fill("#routeMinKm","61")
+        assert counts()==(0,0) and "mínim" in p.inner_text("#routeSummary")
+        p.fill("#routeMinKm","59.1")
+        p.fill("#routeKm","59.1")
+        assert counts()==(1,1)
+        p.click("#clearFiltersBtn")
+        p.fill('#searchInput','martis')
+        assert counts()==(1,3) and 'Pont de Martís' in p.inner_text('.bb-tracks')
+        p.fill('#searchInput','irurtzun')
+        assert counts()==(1,2)
+        p.fill('#searchInput',"castello d'empuries")
+        assert counts()==(1,1) and "Castelló d’Empúries" in p.inner_text('.bb-tracks')
+        p.fill('#routeKm','40')
+        assert counts()==(0,0)
+        p.click('#clearFiltersBtn')
+        p.fill('#searchInput','')
+        p.fill('#routeKm','25')
+        p.fill('#routeGain','450')
+        assert counts()==(2,3)
+        p.select_option('#modeFilter','mtb')
+        assert counts()==(1,1)
+        p.click('#clearFiltersBtn')
+        assert counts()==(12,18)
+        p.select_option('#routeOnly','yes')
+        assert counts()==(4,18)
+        assert p.locator(".bb-tracks svg:visible").count()==9
+        assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        p.select_option('#routeOnly','profile')
+        assert counts()==(1,9)
+        lines=p.locator('.bb-common-scale polyline').evaluate_all(
+            "nodes=>nodes.map(n=>n.points.getItem(n.points.length-1).x)")
+        assert len(lines)==9 and 63 < min(lines) < 64 and 282 < max(lines) < 284
+        p.fill('#routeKm','25')
+        assert counts()==(1,2)
+        assert p.locator('.bb-common-scale polyline').first.evaluate(
+            "n=>n.points.getItem(n.points.length-1).x")==min(lines)
+        assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        p.click('#clearFiltersBtn')
+        p.select_option('#routeOnly','yes')
+        links=p.locator('.bb-tracks a').evaluate_all("links=>links.map(a=>[a.href,a.firstChild.textContent])")
+        notes=0
+        for url,name in links:
+            p.goto(url,wait_until='domcontentloaded')
+            assert p.inner_text('#routeName',timeout=2000)==name, (url,name)
+            if '/route.html?' in url:
+                button=p.locator('#startFocus')
+                button.wait_for(timeout=4000)
+                gap=int(p.inner_text('#startGap').split('· ')[1].split()[0])
+                assert 120 <= gap <= 140, (name,gap)
+                button.click()
+                assert button.inner_text()=='Veure ruta sencera'
+                assert p.locator('.gpx-start').is_visible()
+                def separation():
+                    return abs(p.locator(".gpx-start").bounding_box()["y"] - p.locator(".leaflet-marker-icon").first.bounding_box()["y"])
+                assert separation()>80
+                assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                button.click()
+                assert button.inner_text()=='Veure base i sortida'
+                assert separation()<50
+            elif p.locator('#routeAdvice').is_visible():
+                notes+=1
+                if name=='Volta pel Pla de Martís':
+                    assert 'Casa dels Enginyers' in p.inner_text('#routeAdvice')
+            assert not errors, errors
+        assert notes==6
+        print(len(links),'detail links verified')
+        p.close()
+    b.close()

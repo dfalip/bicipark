@@ -66,6 +66,10 @@
     text("routeMode", modeIcon(route.mode) + " " + route.modeLabel);
     text("routeName", route.name);
     text("routeSummary", route.summary);
+    if (route.startNote) {
+      text("routeAdvice", route.startNote);
+      document.getElementById("routeAdvice").hidden = false;
+    }
     text("routeBaseName", route.baseName);
 
     href("routeBaseLink", route.baseUrl);

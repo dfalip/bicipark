@@ -52,7 +52,7 @@
           <input
             id="searchInput"
             type="search"
-            placeholder="Girona, Navarra, Monells..."
+            placeholder="Base, població, ruta o punt d’interès…"
             autocomplete="off"
           >
         </label>
@@ -97,8 +97,37 @@
         </button>
       </div>
 
+      <div class="bb-filter-main">
+        <div class="bb-range" role="group" aria-label="Distància (km)">
+          <strong>Distància (km)</strong>
+          <label>Mínim<input id="routeMinKm" type="number" min="0" step="any" placeholder="0"></label>
+          <label>Màxim<input id="routeKm" type="number" min="0" step="any" placeholder="Sense límit"></label>
+        </div>
+        <div class="bb-range" role="group" aria-label="Desnivell (m+)">
+          <strong>Desnivell (m+)</strong>
+          <label>Mínim<input id="routeMinGain" type="number" min="0" step="any" placeholder="0"></label>
+          <label>Màxim<input id="routeGain" type="number" min="0" step="any" placeholder="Sense límit"></label>
+        </div>
+        <label><span>Recorreguts</span>
+          <select id="routeOnly"><option value="">Totes les bases</option>
+            <option value="yes">Amb fitxa de ruta</option>
+            <option value="profile">Compara perfils GPX</option>
+          </select>
+        </label>
+      </div>
+      <details class="bb-time">
+        <summary>Planifica pel temps disponible</summary>
+        <div>
+          <label>Mitjana en moviment (km/h)<input type="number" id="rideSpeed" min="0.1" step="any" placeholder="Ex. 15"></label>
+          <label>Minuts extra per 100 m de pujada<input type="number" id="rideClimb" min="0" step="any" placeholder="0"></label>
+          <label>Pauses (min)<input type="number" id="rideStops" min="0" placeholder="0"></label>
+          <label>Temps total màxim (min)<input type="number" id="rideLimit" min="1" placeholder="Sense límit"></label>
+        </div>
+        <p>Estimació segons la distància, les pauses i el marge de pujada. Deixa el marge a zero si la mitjana ja inclou el desnivell. Amb marge, només es mostren rutes amb desnivell conegut. No inclou el desplaçament fins a la sortida.</p>
+      </details>
+      <p id="routeSummary" role="status"></p>
       <div class="bb-service-filters">
-        <span>Serveis:</span>
+        <span>Serveis de la base</span>
 
         <label>
           <input type="checkbox" value="bikeStorage" class="serviceFilter">
@@ -120,6 +149,12 @@
           Lloguer
         </label>
 
+        <label><input type="checkbox" value="ebikeRental" class="serviceFilter"> Lloguer d’e-bike</label>
+        <label><input type="checkbox" value="ebikeCharging" class="serviceFilter"> Càrrega d’e-bike</label>
+        <label><input type="checkbox" value="tourGuide" class="serviceFilter"> Guiatge</label>
+        <label><input type="checkbox" value="earlyBreakfast" class="serviceFilter"> Esmorzar d’hora</label>
+        <label><input type="checkbox" value="freshWater" class="serviceFilter"> Aigua fresca</label>
+        <label><input type="checkbox" value="sportMassage" class="serviceFilter"> Massatge esportiu</label>
         <button
           class="bb-clear-button"
           id="clearFiltersBtn"
@@ -128,6 +163,8 @@
           Netejar filtres
         </button>
       </div>
+      <p class="bb-service-note">Cada xifra indica quantes bases encaixen si afegeixes el servei. Només comptem serveis indicats al catàleg. Confirma disponibilitat i reserva amb la base.</p>
+
 
       <div class="bb-location-status" id="locationStatus"></div>
     </section>
@@ -172,6 +209,9 @@
   <script src="/vendor/leaflet/leaflet.js"></script>
   <script src="./bike-base-data.js"></script>
   <script src="./bike-friendly-engine.js"></script>
+  <script src="./data/base-routes.js"></script>
+  <script src="./data/izarpe-profiles.js"></script>
+  <script src="./data/izarpe-routes.js"></script>
   <script src="./explore-bike-bases.js"></script>
   <script src="../js/bicipark-global-nav.js"></script>
 </body>

@@ -2,6 +2,11 @@
   "use strict";
 
   const els = {
+    minKm: document.getElementById("routeMinKm"),
+    minGain: document.getElementById("routeMinGain"),
+    km: document.getElementById("routeKm"),
+    gain: document.getElementById("routeGain"),
+    only: document.getElementById("routeOnly"),
     search: document.getElementById("searchInput"),
     type: document.getElementById("typeFilter"),
     mode: document.getElementById("modeFilter"),
@@ -45,6 +50,7 @@
     return String(value || "")
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[’‘]/g, "'")
       .toLowerCase()
       .trim();
   }
@@ -167,13 +173,19 @@
       bikeStorage: "🔒 Guarda-bicis",
       repair: "🔧 Taller",
       bikeWash: "🚿 Rentat",
-      rental: "🚲 Lloguer"
+      rental: "🚲 Lloguer",
+      ebikeRental: "Lloguer d’e-bike",
+      ebikeCharging: "Càrrega d’e-bike",
+      tourGuide: "Guiatge",
+      earlyBreakfast: "Esmorzar d’hora",
+      freshWater: "Aigua fresca",
+      sportMassage: "Massatge esportiu"
     };
 
     return Object.entries(labels)
       .filter(([key]) =>
         item.detail.services &&
-        item.detail.services[key]
+        item.detail.services[key] === true
       )
       .map(([, label]) =>
         '<span>' + label + '</span>'
@@ -181,10 +193,51 @@
       .join("");
   }
 
+  const ranges = [[els.minKm, els.km], [els.minGain, els.gain]];
+  const [speed, stops, limit] = ["rideSpeed", "rideStops", "rideLimit"].map(id => document.getElementById(id));
+  const climb = document.getElementById("rideClimb");
+  const inputs = [...ranges.flat(), speed, stops, limit, climb];
+  function estimate(km, gain) {
+    if (!speed.value || !Number.isFinite(km)) return null;
+    let extra = 0;
+    if (climb.valueAsNumber > 0) {
+      if (!Number.isFinite(gain)) return null;
+      extra = gain * climb.valueAsNumber / 100;
+    }
+    return Math.ceil(km * 60 / speed.valueAsNumber + extra) + Number(stops.value);
+  }
+  const hasRange = () => inputs.some(input => input.value || input.validity.badInput);
+
+  function rangeError() {
+    if (!climb.validity.valid) return "El marge de pujada ha de ser zero o positiu.";
+    if (!speed.validity.valid || (!speed.value && (stops.value || limit.value || climb.valueAsNumber > 0))) {
+      return "Indica una velocitat mitjana d’almenys 0,1 km/h.";
+    }
+    if (!stops.validity.valid || !limit.validity.valid || stops.valueAsNumber >= limit.valueAsNumber) {
+      return "Indica minuts enters i deixa temps per pedalar després de les pauses.";
+    }
+    if (ranges.flat().some(input => !input.validity.valid)) {
+      return "Introdueix valors numèrics iguals o superiors a zero.";
+    }
+    if (ranges.some(([low, high]) => low.valueAsNumber > high.valueAsNumber)) {
+      return "El mínim no pot superar el màxim. Revisa la distància i el desnivell.";
+    }
+    return "";
+  }
+
+  function within(value, low, high) {
+    if (!low.value && !high.value) return true;
+    return Number.isFinite(value) && (!low.value || value >= low.valueAsNumber) &&
+      (!high.value || value <= high.valueAsNumber);
+  }
+
   function renderList() {
     els.count.textContent = String(state.filtered.length);
     els.empty.classList.toggle("hidden", state.filtered.length !== 0);
 
+    const total = state.filtered.reduce((sum, item) => sum + item.matches.length, 0);
+    document.getElementById("routeSummary").textContent =
+      rangeError() || total + " fitxes de ruta amb aquests filtres · Les rutes de l’entorn poden començar fora de la base.";
     els.list.innerHTML = state.filtered
       .map(item => {
         const s = item.summary;
@@ -217,7 +270,7 @@
             </div>
 
             <div class="bb-result-meta">
-              <span>🚲 ${Number(s.routesCount || 0)} rutes</span>
+              <span>🚲 ${Number(s.routesCount || 0)} rutes declarades</span>
               <span>${modes}</span>
               ${distance}
             </div>
@@ -239,6 +292,83 @@
         `;
       })
       .join("");
+
+    state.filtered.forEach((item, index) => {
+      if (!item.matches.length) return;
+      const details = document.createElement("details");
+      details.className = "bb-tracks";
+      details.open = Boolean(els.search.value || els.only.value || hasRange());
+      const summary = document.createElement("summary");
+      summary.textContent = "Veure recorreguts (" + item.matches.length + ")";
+      details.append(summary);
+      for (const route of item.matches) {
+        const link = document.createElement("a");
+        link.href = route.page + "?id=" + encodeURIComponent(route.id);
+        const metrics = document.createElement("small");
+        metrics.textContent = [route.modeLabel,
+          Number.isFinite(route.distanceKm) && route.distanceKm.toLocaleString("ca") + " km",
+          Number.isFinite(route.gain) && route.gain + " m+"].filter(Boolean).join(" · ");
+        link.append(route.name, metrics);
+        if (route.duration || route.minutes !== null) {
+          const time = document.createElement("small");
+          const minutes = route.minutes;
+          time.textContent = [
+            minutes !== null && "Temps estimat · " + Math.floor(minutes / 60) + " h " + minutes % 60 + " min",
+            climb.valueAsNumber > 0 && "Pujada inclosa · +" +
+              (route.gain * climb.valueAsNumber / 100).toLocaleString("ca", {maximumFractionDigits: 2}) + " min",
+            route.duration && "Catàleg · " + route.duration
+          ].filter(Boolean).join(" / ");
+          link.append(time);
+        }
+        if (route.matchedPlaces.length) {
+          const places = document.createElement("small");
+          places.textContent = "Destacats · " + route.matchedPlaces.join(" · ");
+          link.append(places);
+        }
+        const profile = item.summary.id === "camping-izarpe" && window.IZARPE_PROFILES?.[route.id];
+        if (profile) {
+          const ns = "http://www.w3.org/2000/svg";
+          const svg = document.createElementNS(ns, "svg");
+          svg.setAttribute("viewBox", "0 0 300 52");
+          svg.setAttribute("preserveAspectRatio", "none");
+          svg.setAttribute("aria-hidden", "true");
+          const compare = els.only.value === "profile";
+          const points = compare ? profile.common : profile.line;
+          const end = points.split(" ").pop().split(",")[0];
+          if (compare) {
+            svg.classList.add("bb-common-scale");
+            for (const x of [0, 75, 150, 225, 300]) {
+              const grid = document.createElementNS(ns, "path");
+              grid.setAttribute("d", "M" + x + " 0V52");
+              grid.setAttribute("stroke", "#a4cfc4");
+              svg.append(grid);
+            }
+          }
+          const area = document.createElementNS(ns, "polygon");
+          area.setAttribute("points", "0,52 " + points + " " + end + ",52");
+          area.setAttribute("fill", "#9de0c6");
+          const ridge = document.createElementNS(ns, "polyline");
+          ridge.setAttribute("points", points);
+          ridge.setAttribute("fill", "none");
+          ridge.setAttribute("stroke", "#116356");
+          ridge.setAttribute("stroke-width", "2");
+          ridge.setAttribute("vector-effect", "non-scaling-stroke");
+          svg.append(area, ridge);
+          if (compare) {
+            const {km, bottom, top} = profile.scale;
+            const axis = document.createElement("small");
+            axis.textContent = "Escala comuna · 0–" + km + " km · " + bottom + "–" + top + " m";
+            link.append(axis);
+          }
+          const label = document.createElement("small");
+          label.textContent = "Altitud GPX · " + profile.low + "–" + profile.high + " m" +
+            (compare ? " · Track: " + (profile.meters / 1000).toLocaleString("ca", {maximumFractionDigits: 2}) + " km" : " · Escala pròpia");
+          link.append(svg, label);
+        }
+        details.append(link);
+      }
+      els.list.children[index].querySelector(".bb-result-footer").before(details);
+    });
   }
 
   function selectedServices() {
@@ -254,7 +384,7 @@
     const minimumScore = Number(els.score.value || 0);
     const requiredServices = selectedServices();
 
-    let result = state.items.filter(item => {
+    let result = rangeError() ? [] : state.items.filter(item => {
       const s = item.summary;
       const d = item.detail;
 
@@ -268,7 +398,24 @@
         ].join(" ")
       );
 
-      if (text && !haystack.includes(text)) {
+      const baseMatch = haystack.includes(text);
+      const izarpe = s.id === "camping-izarpe";
+      const routes = izarpe ? window.BICIPARK_IZARPE_ROUTES :
+        window.BICIPARK_BASE_ROUTES?.[s.id]?.routes;
+      item.matches = (routes || []).map(route => ({
+        matchedPlaces: text ? (route.pois || route.highlights?.map(h => h.title) || [])
+          .filter(place => normalize(place).includes(text)) : [],
+        ...route, minutes: estimate(route.distanceKm, route.ascentM ?? route.elevationGainM), gain: route.ascentM ?? route.elevationGainM,
+        page: izarpe ? "./route.html" : "./base-route.html"
+      })).filter(route =>
+        (els.only.value !== "profile" || (izarpe && window.IZARPE_PROFILES?.[route.id])) &&
+        (baseMatch || normalize(route.name).includes(text) || route.matchedPlaces.length) &&
+        (!mode || route.mode === mode) &&
+        (!(climb.valueAsNumber > 0) || route.minutes !== null) &&
+        (!limit.value || (route.minutes !== null && route.minutes <= limit.valueAsNumber)) &&
+        within(route.distanceKm, ...ranges[0]) && within(route.gain, ...ranges[1])
+      ).sort((a, b) => a.distanceKm - b.distanceKm);
+      if ((!baseMatch || els.only.value || hasRange()) && !item.matches.length) {
         return false;
       }
 
@@ -277,7 +424,7 @@
       }
 
       if (
-        mode &&
+        mode && !item.matches.length &&
         !(Array.isArray(s.modes) && s.modes.includes(mode))
       ) {
         return false;
@@ -289,7 +436,7 @@
 
       if (
         requiredServices.some(
-          key => !(d.services && d.services[key])
+          key => d.services?.[key] !== true
         )
       ) {
         return false;
@@ -323,12 +470,24 @@
       return b.rating.score - a.rating.score;
     });
 
+    for (const input of els.serviceFilters) {
+      const count = result.filter(item => item.detail.services?.[input.value] === true).length;
+      let badge = input.parentElement.querySelector(".bb-service-count");
+      if (!badge) {
+        badge = document.createElement("span");
+        badge.className = "bb-service-count";
+        input.parentElement.append(badge);
+      }
+      badge.textContent = String(count);
+    }
     state.filtered = result;
     renderList();
     renderMap();
   }
 
   function clearFilters() {
+    inputs.forEach(input => { input.value = ""; });
+    els.only.value = "";
     els.search.value = "";
     els.type.value = "";
     els.mode.value = "";
@@ -434,6 +593,7 @@
   }
 
   [
+    ...inputs, els.only,
     els.search,
     els.type,
     els.mode,

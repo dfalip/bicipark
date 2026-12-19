@@ -853,3 +853,22 @@ but the V4 route page no longer uses .route-layout.
     height: 430px;
   }
 }
+
+#startPanel:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .65rem 1rem;
+  margin: 1rem 0;
+  font-size: .94rem;
+}
+#startFocus {
+  border: 0;
+  border-radius: .75rem;
+  padding: .8rem 1rem;
+  background: #1546ac;
+  color: white;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}

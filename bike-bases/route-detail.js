@@ -158,6 +158,8 @@
     .bindPopup("<strong>Camping Izarpe</strong><br>Bike Base");
 
   let routeLayer = null;
+  let startMarker = null;
+  const startRenderer = L.svg();
   let elevationData = [];
 
   function haversineKm(a, b) {
@@ -275,6 +277,8 @@
   }
 
   function renderTrack(parsed) {
+    if (startMarker) startMarker.remove();
+    document.getElementById("startPanel").hidden = true;
     if (routeLayer && map.hasLayer(routeLayer)) {
       map.removeLayer(routeLayer);
     }
@@ -296,7 +300,31 @@
     const bounds = routeLayer.getBounds();
 
     if (bounds.isValid()) {
-      map.fitBounds(bounds.pad(.08));
+      const start = parsed.allPoints[0];
+      const gap = Math.round(haversineKm(base, start) * 1000);
+      const full = bounds.extend([base.lat, base.lng]).pad(.08);
+      map.fitBounds(full, {animate: false});
+      if (Number.isFinite(gap)) {
+        const point = [start.lat, start.lng];
+        const close = L.latLngBounds([base.lat, base.lng], point);
+        const button = document.getElementById("startFocus");
+        startMarker = L.circleMarker(point, {
+          radius: 9, color: "#fff", weight: 3, fillColor: "#1546ac", fillOpacity: 1,
+          renderer: startRenderer, className: "gpx-start"
+        }).addTo(map).bindTooltip("Inici GPX", {permanent: true, direction: "top", offset: [0,-10]});
+        document.getElementById("startGap").textContent =
+          "Base → inici GPX · " + gap + " m en línia recta. Accés per camí sense verificar.";
+        document.getElementById("startPanel").hidden = false;
+        let focused = false;
+        button.onclick = () => {
+          focused = !focused;
+          map.fitBounds(focused ? close : full, {
+            padding: focused ? [55, 60] : [0, 0], maxZoom: 18, animate: false
+          });
+          startMarker.bringToFront();
+          button.textContent = focused ? "Veure ruta sencera" : "Veure base i sortida";
+        };
+      }
     }
 
     elevationData = parsed.allPoints.filter(point =>
