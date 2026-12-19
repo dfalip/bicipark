@@ -196,7 +196,16 @@
   const ranges = [[els.minKm, els.km], [els.minGain, els.gain]];
   const [speed, stops, limit] = ["rideSpeed", "rideStops", "rideLimit"].map(id => document.getElementById(id));
   const climb = document.getElementById("rideClimb");
-  const inputs = [...ranges.flat(), speed, stops, limit, climb];
+  const departure = document.getElementById("rideStart");
+  const inputs = [...ranges.flat(), speed, stops, limit, climb, departure];
+  function arrival(minutes) {
+    if (!departure.value || minutes === null) return "";
+    const total = departure.valueAsNumber / 60000 + minutes;
+    const days = Math.floor(total / 1440);
+    const two = n => String(n).padStart(2, "0");
+    const suffix = days === 0 ? "" : days === 1 ? " (l’endemà)" : " (+" + days + " dies)";
+    return "Arribada estimada · " + two(Math.floor(total / 60) % 24) + ":" + two(total % 60) + suffix;
+  }
   function estimate(km, gain) {
     if (!speed.value || !Number.isFinite(km)) return null;
     let extra = 0;
@@ -209,8 +218,9 @@
   const hasRange = () => inputs.some(input => input.value || input.validity.badInput);
 
   function rangeError() {
+    if (!departure.validity.valid) return "Completa l’hora de sortida.";
     if (!climb.validity.valid) return "El marge de pujada ha de ser zero o positiu.";
-    if (!speed.validity.valid || (!speed.value && (stops.value || limit.value || climb.valueAsNumber > 0))) {
+    if (!speed.validity.valid || (!speed.value && (departure.value || stops.value || limit.value || climb.valueAsNumber > 0))) {
       return "Indica una velocitat mitjana d’almenys 0,1 km/h.";
     }
     if (!stops.validity.valid || !limit.validity.valid || stops.valueAsNumber >= limit.valueAsNumber) {
@@ -313,6 +323,7 @@
           const time = document.createElement("small");
           const minutes = route.minutes;
           time.textContent = [
+            arrival(minutes),
             minutes !== null && "Temps estimat · " + Math.floor(minutes / 60) + " h " + minutes % 60 + " min",
             climb.valueAsNumber > 0 && "Pujada inclosa · +" +
               (route.gain * climb.valueAsNumber / 100).toLocaleString("ca", {maximumFractionDigits: 2}) + " min",

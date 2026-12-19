@@ -37,6 +37,10 @@ with sync_playwright() as pw:
         assert counts()==(1,1)
         assert "Temps estimat · 0 h 58 min" in p.inner_text("#bikeBaseList")
         assert "+0,74 min" in p.inner_text("#bikeBaseList")
+        p.fill("#rideStart","09:05")
+        assert "Arribada estimada · 10:03" in p.inner_text("#bikeBaseList")
+        p.fill("#rideStart","23:02")
+        assert "00:00 (l’endemà)" in p.inner_text("#bikeBaseList")
         p.fill("#rideClimb","-1")
         assert counts()==(0,0) and "marge" in p.inner_text("#routeSummary")
         p.fill("#rideClimb","0")
@@ -47,6 +51,7 @@ with sync_playwright() as pw:
         assert counts()==(0,0) and "pauses" in p.inner_text("#routeSummary")
         p.click("#clearFiltersBtn")
         assert counts()==(12,18) and not p.input_value("#rideSpeed") and not p.input_value("#rideClimb")
+        assert not p.input_value("#rideStart")
         for key,expected in [("ebikeRental",(2,9)),("ebikeCharging",(2,3)),
                              ("earlyBreakfast",(2,3)),("tourGuide",(3,3)),
                              ("freshWater",(1,3)),("sportMassage",(2,3))]:
