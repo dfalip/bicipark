@@ -199,7 +199,12 @@
   const [speed, stops, limit] = ["rideSpeed", "rideStops", "rideLimit"].map(id => document.getElementById(id));
   const climb = document.getElementById("rideClimb");
   const departure = document.getElementById("rideStart");
-  const inputs = [...ranges.flat(), speed, stops, limit, climb, departure];
+  const deadline = document.getElementById("rideDeadline");
+  const inputs = [...ranges.flat(), speed, stops, limit, climb, departure, deadline];
+  function availableMinutes() {
+    if (!deadline.value) return Infinity;
+    return ((deadline.valueAsNumber - departure.valueAsNumber) / 60000 + 1440) % 1440;
+  }
   function arrival(minutes) {
     if (!departure.value || minutes === null) return "";
     const total = departure.valueAsNumber / 60000 + minutes;
@@ -221,6 +226,9 @@
 
   function rangeError() {
     if (!departure.validity.valid) return "Completa l’hora de sortida.";
+    if (!deadline.validity.valid) return "Completa l’hora límit d’arribada.";
+    if (deadline.value && !departure.value) return "Indica l’hora de sortida per calcular el temps disponible.";
+    if (availableMinutes() === 0) return "Tria hores diferents per a la sortida i l’arribada.";
     if (!climb.validity.valid) return "El marge de pujada ha de ser zero o positiu.";
     if (!speed.validity.valid || (!speed.value && (departure.value || stops.value || limit.value || climb.valueAsNumber > 0))) {
       return "Indica una velocitat mitjana d’almenys 0,1 km/h.";
@@ -426,6 +434,7 @@
         (baseMatch || normalize(route.name).includes(text) || route.matchedPlaces.length) &&
         (!mode || route.mode === mode) &&
         (!(climb.valueAsNumber > 0) || route.minutes !== null) &&
+        (!deadline.value || (route.minutes !== null && route.minutes <= availableMinutes())) &&
         (!limit.value || (route.minutes !== null && route.minutes <= limit.valueAsNumber)) &&
         within(route.distanceKm, ...ranges[0]) && within(route.gain, ...ranges[1])
       ).sort((a, b) => {
