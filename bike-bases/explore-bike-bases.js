@@ -6,6 +6,7 @@
     minGain: document.getElementById("routeMinGain"),
     km: document.getElementById("routeKm"),
     gain: document.getElementById("routeGain"),
+    order: document.getElementById("routeOrder"),
     minimum: document.getElementById("minMatches"),
     only: document.getElementById("routeOnly"),
     search: document.getElementById("searchInput"),
@@ -309,7 +310,7 @@
       if (!item.matches.length) return;
       const details = document.createElement("details");
       details.className = "bb-tracks";
-      details.open = Boolean(els.minimum.value || els.search.value || els.only.value || hasRange());
+      details.open = Boolean(els.order.value || els.minimum.value || els.search.value || els.only.value || hasRange());
       const summary = document.createElement("summary");
       summary.textContent = "Veure recorreguts (" + item.matches.length + ")";
       details.append(summary);
@@ -427,7 +428,14 @@
         (!(climb.valueAsNumber > 0) || route.minutes !== null) &&
         (!limit.value || (route.minutes !== null && route.minutes <= limit.valueAsNumber)) &&
         within(route.distanceKm, ...ranges[0]) && within(route.gain, ...ranges[1])
-      ).sort((a, b) => a.distanceKm - b.distanceKm);
+      ).sort((a, b) => {
+        const order = els.order.value;
+        const key = order === "flat" || order === "climb" ? "gain" : "distanceKm";
+        const direction = order === "long" || order === "climb" ? -1 : 1;
+        if (!Number.isFinite(a[key])) return Number.isFinite(b[key]) ? 1 : 0;
+        if (!Number.isFinite(b[key])) return -1;
+        return direction * (a[key] - b[key]) || a.distanceKm - b.distanceKm;
+      });
       if (item.matches.length < Number(els.minimum.value)) return false;
       if ((!baseMatch || els.only.value || hasRange()) && !item.matches.length) {
         return false;
@@ -505,6 +513,7 @@
 
   function clearFilters() {
     inputs.forEach(input => { input.value = ""; });
+    els.order.value = "";
     els.minimum.value = "";
     els.only.value = "";
     els.search.value = "";
@@ -612,7 +621,7 @@
   }
 
   const fields = [
-    ...inputs, els.only, els.minimum,
+    ...inputs, els.order, els.only, els.minimum,
     els.search,
     els.type,
     els.mode,

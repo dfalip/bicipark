@@ -24,6 +24,16 @@ with sync_playwright() as pw:
             return p.locator('.bb-result-card').count(),p.locator('.bb-tracks a').count()
         print(w,counts(),p.evaluate("document.documentElement.scrollWidth"),p.inner_text('#routeSummary'))
         assert counts()==(12,18)
+        import re
+        for order in ("long","flat","climb",""):
+            p.select_option("#routeOrder",order)
+            assert counts()==(12,18)
+            for group in p.locator(".bb-tracks").all():
+                metrics=group.locator("a small:first-of-type").all_text_contents()
+                pattern=r"(\d+) m\+" if order in ("flat","climb") else r"([\d,]+) km"
+                values=[float(m[1].replace(",",".")) for t in metrics if (m:=re.search(pattern,t))]
+                assert len(values)>=2 and values==sorted(values,reverse=order in ("long","climb")),metrics
+        p.select_option("#routeOrder","flat")
         p.select_option("#minMatches","3")
         assert counts()==(4,18)
         p.select_option("#minMatches","4")
@@ -38,9 +48,11 @@ with sync_playwright() as pw:
         assert counts()==(1,3)
         p.reload()
         p.locator(".bb-tracks a").first.wait_for(timeout=4000)
+        assert p.input_value("#routeOrder")=="flat"
         assert counts()==(1,3) and p.input_value("#sortFilter")=="matches"
         assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
         p.click("#clearFiltersBtn")
+        assert p.input_value("#routeOrder")==""
         assert counts()==(12,18)
         p.click(".bb-time summary")
         p.fill("#rideLimit","100")
