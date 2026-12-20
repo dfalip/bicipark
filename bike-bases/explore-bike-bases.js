@@ -603,23 +603,54 @@
     }
   }
 
-  [
+  const fields = [
     ...inputs, els.only,
     els.search,
     els.type,
     els.mode,
     els.score,
     els.sort
-  ].forEach(element => {
+  ];
+  const planner = document.querySelector(".bb-time");
+
+  // Keep each search on its own history entry. Never persist the user's position.
+  function rememberSearch() {
+    const values = Object.fromEntries(fields.map(field => [field.id, field.value]));
+    if (values.sortFilter === "distance") values.sortFilter = "score";
+    const bikeSearch = { values, services: selectedServices(), open: planner.open };
+    try {
+      history.replaceState({ ...history.state, bikeSearch }, "");
+    } catch {
+      // Some browsers limit history updates. Filtering still works.
+    }
+  }
+
+  const saved = history.state?.bikeSearch;
+  if (saved?.values && Array.isArray(saved.services)) {
+    for (const field of fields) {
+      const value = saved.values[field.id];
+      if (typeof value !== "string") continue;
+      if (field.options && !Array.from(field.options).some(o => o.value === value)) continue;
+      field.value = value;
+    }
+    for (const box of els.serviceFilters) box.checked = saved.services.includes(box.value);
+    planner.open = saved.open === true;
+  }
+
+  planner.addEventListener("toggle", rememberSearch);
+  window.addEventListener("pagehide", rememberSearch);
+  fields.forEach(element => {
     element.addEventListener("input", applyFilters);
-    element.addEventListener("change", applyFilters);
+    element.addEventListener("input", rememberSearch);
   });
 
   els.serviceFilters.forEach(input => {
     input.addEventListener("change", applyFilters);
+    input.addEventListener("change", rememberSearch);
   });
 
   els.clear.addEventListener("click", clearFilters);
+  els.clear.addEventListener("click", rememberSearch);
   els.nearby.addEventListener("click", locateUser);
 
   boot();

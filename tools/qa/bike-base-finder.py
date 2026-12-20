@@ -41,6 +41,22 @@ with sync_playwright() as pw:
         assert "Arribada estimada · 10:03" in p.inner_text("#bikeBaseList")
         p.fill("#rideStart","23:02")
         assert "00:00 (l’endemà)" in p.inner_text("#bikeBaseList")
+        finder=p.url
+        p.check('[value="tourGuide"]')
+        p.fill("#searchInput","martis")
+        assert p.url==finder
+        p.locator(".bb-tracks a").first.click()
+        p.locator("#routeName").wait_for(timeout=4000)
+        p.go_back()
+        p.locator(".bb-tracks a").first.wait_for(timeout=3000)
+        assert counts()==(1,1) and p.input_value("#searchInput")=="martis"
+        assert p.is_checked('[value="tourGuide"]') and p.is_visible("#rideStart")
+        assert "00:00 (l’endemà)" in p.inner_text("#bikeBaseList")
+        p.reload()
+        p.locator(".bb-tracks a").first.wait_for(timeout=3000)
+        assert counts()==(1,1) and p.input_value("#rideClimb")=="2"
+        p.uncheck('[value="tourGuide"]')
+        p.fill("#searchInput","")
         p.fill("#rideClimb","-1")
         assert counts()==(0,0) and "marge" in p.inner_text("#routeSummary")
         p.fill("#rideClimb","0")
@@ -51,7 +67,9 @@ with sync_playwright() as pw:
         assert counts()==(0,0) and "pauses" in p.inner_text("#routeSummary")
         p.click("#clearFiltersBtn")
         assert counts()==(12,18) and not p.input_value("#rideSpeed") and not p.input_value("#rideClimb")
-        assert not p.input_value("#rideStart")
+        p.reload()
+        p.locator(".bb-tracks").first.wait_for(state="attached")
+        assert not p.input_value("#rideStart") and counts()==(12,18)
         for key,expected in [("ebikeRental",(2,9)),("ebikeCharging",(2,3)),
                              ("earlyBreakfast",(2,3)),("tourGuide",(3,3)),
                              ("freshWater",(1,3)),("sportMassage",(2,3))]:
