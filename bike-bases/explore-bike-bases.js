@@ -251,6 +251,30 @@
       (!high.value || value <= high.valueAsNumber);
   }
 
+  const publishers = new Map([
+    ["https://turisme.plaestany.cat", "Turisme del Pla de l’Estany"],
+    ["https://visitroses.cat", "Visit Roses"],
+    ["https://www.campingsnavarra.com", "Campings Navarra"],
+    ["https://www.hotelcarlemanygirona.com", "Recomanacions de l’Hotel Carlemany"]
+  ]);
+
+  function sourceLink(route) {
+    const raw = route.sourceUrl || route.officialUrl;
+    if (!raw) return null;
+    let url;
+    try { url = new URL(raw); } catch { return null; }
+    const publisher = publishers.get(url.origin);
+    if (!publisher || url.protocol !== "https:" || url.username || url.password) return null;
+    const source = document.createElement("a");
+    source.className = "bb-route-source";
+    source.href = url.href;
+    source.target = "_blank";
+    source.rel = "noopener noreferrer";
+    source.textContent = publisher + " ↗";
+    source.setAttribute("aria-label", publisher + " · " + route.name + " (pestanya nova)");
+    return source;
+  }
+
   function renderList() {
     els.count.textContent = String(state.filtered.length);
     els.empty.classList.toggle("hidden", state.filtered.length !== 0);
@@ -399,6 +423,8 @@
           link.append(svg, label);
         }
         details.append(link);
+        const source = sourceLink(route);
+        if (source) details.append(source);
       }
       els.list.children[index].querySelector(".bb-result-footer").before(details);
     });

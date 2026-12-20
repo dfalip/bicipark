@@ -506,3 +506,11 @@ body {
 .bb-time > div { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr)); gap: 10px; margin-top: 12px; }
 .bb-time label, .bb-time p { font-size: .85rem; }
 .bb-time input { display: block; width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #aacbbb; border-radius: 8px; font-size: 16px; }
+
+.bb-tracks .bb-route-source {
+  border-top: 0;
+  color: #126151;
+  font-size: .875rem;
+  text-underline-offset: 3px;
+  padding: 6px 12px 14px;
+}

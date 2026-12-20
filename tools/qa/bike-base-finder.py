@@ -21,7 +21,7 @@ with sync_playwright() as pw:
         p.goto(f'http://127.0.0.1:{server.server_port}/bike-bases/explore.html')
         p.locator('.bb-tracks').first.wait_for()
         def counts():
-            return p.locator('.bb-result-card').count(),p.locator('.bb-tracks a').count()
+            return p.locator('.bb-result-card').count(),p.locator('.bb-tracks a:not(.bb-route-source)').count()
         print(w,counts(),p.evaluate("document.documentElement.scrollWidth"),p.inner_text('#routeSummary'))
         assert counts()==(12,18)
         assert p.locator(".bb-track-access").count()==9
@@ -48,7 +48,7 @@ with sync_playwright() as pw:
         p.select_option("#minMatches","2")
         assert counts()==(1,3)
         p.reload()
-        p.locator(".bb-tracks a").first.wait_for(timeout=4000)
+        p.locator(".bb-tracks a:not(.bb-route-source)").first.wait_for(timeout=4000)
         assert p.input_value("#routeOrder")=="flat"
         assert counts()==(1,3) and p.input_value("#sortFilter")=="matches"
         assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -91,15 +91,15 @@ with sync_playwright() as pw:
         p.check('[value="tourGuide"]')
         p.fill("#searchInput","martis")
         assert p.url==finder
-        p.locator(".bb-tracks a").first.click()
+        p.locator(".bb-tracks a:not(.bb-route-source)").first.click()
         p.locator("#routeName").wait_for(timeout=4000)
         p.go_back()
-        p.locator(".bb-tracks a").first.wait_for(timeout=3000)
+        p.locator(".bb-tracks a:not(.bb-route-source)").first.wait_for(timeout=3000)
         assert counts()==(1,1) and p.input_value("#searchInput")=="martis"
         assert p.is_checked('[value="tourGuide"]') and p.is_visible("#rideStart")
         assert "00:00 (l’endemà)" in p.inner_text("#bikeBaseList")
         p.reload()
-        p.locator(".bb-tracks a").first.wait_for(timeout=3000)
+        p.locator(".bb-tracks a:not(.bb-route-source)").first.wait_for(timeout=3000)
         assert counts()==(1,1) and p.input_value("#rideClimb")=="2"
         p.uncheck('[value="tourGuide"]')
         p.fill("#searchInput","")
@@ -178,7 +178,16 @@ with sync_playwright() as pw:
         assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
         p.click('#clearFiltersBtn')
         p.select_option('#routeOnly','yes')
-        links=p.locator('.bb-tracks a').evaluate_all("links=>links.map(a=>[a.href,a.firstChild.textContent])")
+        links=p.locator('.bb-tracks a:not(.bb-route-source)').evaluate_all("links=>links.map(a=>[a.href,a.firstChild.textContent])")
+        assert len(links)==18
+        sources=p.locator(".bb-route-source").evaluate_all("""nodes=>nodes.map(a=>({
+            url:a.href, safe:a.protocol==='https:' && a.target==='_blank' &&
+            a.relList.contains('noreferrer') && a.relList.contains('noopener') &&
+            a.getAttribute('aria-label').includes(a.previousElementSibling.firstChild.textContent)
+        }))""")
+        assert len(sources)==18 and all(s["safe"] for s in sources)
+        assert len({s["url"] for s in sources})==16
+        assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
         notes=0
         for url,name in links:
             p.goto(url,wait_until='domcontentloaded')
