@@ -6,6 +6,7 @@
     minGain: document.getElementById("routeMinGain"),
     km: document.getElementById("routeKm"),
     gain: document.getElementById("routeGain"),
+    minimum: document.getElementById("minMatches"),
     only: document.getElementById("routeOnly"),
     search: document.getElementById("searchInput"),
     type: document.getElementById("typeFilter"),
@@ -280,6 +281,7 @@
             </div>
 
             <div class="bb-result-meta">
+              <span class="bb-match-count">${item.matches.length === 1 ? "1 fitxa coincident" : item.matches.length + " fitxes coincidents"}</span>
               <span>🚲 ${Number(s.routesCount || 0)} rutes declarades</span>
               <span>${modes}</span>
               ${distance}
@@ -307,7 +309,7 @@
       if (!item.matches.length) return;
       const details = document.createElement("details");
       details.className = "bb-tracks";
-      details.open = Boolean(els.search.value || els.only.value || hasRange());
+      details.open = Boolean(els.minimum.value || els.search.value || els.only.value || hasRange());
       const summary = document.createElement("summary");
       summary.textContent = "Veure recorreguts (" + item.matches.length + ")";
       details.append(summary);
@@ -426,6 +428,7 @@
         (!limit.value || (route.minutes !== null && route.minutes <= limit.valueAsNumber)) &&
         within(route.distanceKm, ...ranges[0]) && within(route.gain, ...ranges[1])
       ).sort((a, b) => a.distanceKm - b.distanceKm);
+      if (item.matches.length < Number(els.minimum.value)) return false;
       if ((!baseMatch || els.only.value || hasRange()) && !item.matches.length) {
         return false;
       }
@@ -463,6 +466,10 @@
         return a.summary.name.localeCompare(b.summary.name);
       }
 
+      if (sort === "matches") {
+        return b.matches.length - a.matches.length || a.summary.name.localeCompare(b.summary.name, "ca");
+      }
+
       if (sort === "routes") {
         return Number(b.summary.routesCount || 0) -
                Number(a.summary.routesCount || 0);
@@ -498,6 +505,7 @@
 
   function clearFilters() {
     inputs.forEach(input => { input.value = ""; });
+    els.minimum.value = "";
     els.only.value = "";
     els.search.value = "";
     els.type.value = "";
@@ -604,7 +612,7 @@
   }
 
   const fields = [
-    ...inputs, els.only,
+    ...inputs, els.only, els.minimum,
     els.search,
     els.type,
     els.mode,

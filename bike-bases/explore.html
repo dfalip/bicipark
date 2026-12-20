@@ -114,6 +114,17 @@
             <option value="profile">Compara perfils GPX</option>
           </select>
         </label>
+        <label><span>Rutes per base</span>
+          <select id="minMatches">
+            <option value="">Sense mínim</option>
+            <option value="1">1 o més</option>
+            <option value="2">2 o més</option>
+            <option value="3">3 o més</option>
+            <option value="4">4 o més</option>
+            <option value="5">5 o més</option>
+            <option value="7">7 o més</option>
+          </select>
+        </label>
       </div>
       <details class="bb-time">
         <summary>Planifica pel temps disponible</summary>
@@ -181,7 +192,8 @@
           <select id="sortFilter" aria-label="Ordenar">
             <option value="score">Millor Bike Friendly</option>
             <option value="name">Nom</option>
-            <option value="routes">Més rutes</option>
+            <option value="matches">Més coincidències de ruta</option>
+            <option value="routes">Més rutes declarades</option>
             <option value="distance">Més a prop</option>
           </select>
         </div>
