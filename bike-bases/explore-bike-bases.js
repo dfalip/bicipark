@@ -330,6 +330,17 @@
           Number.isFinite(route.distanceKm) && route.distanceKm.toLocaleString("ca") + " km",
           Number.isFinite(route.gain) && route.gain + " m+"].filter(Boolean).join(" · ");
         link.append(route.name, metrics);
+        const base = item.summary;
+        const track = base.id === "camping-izarpe" && window.IZARPE_PROFILES?.[route.id];
+        if (track && [base, track.start, track.end].every(point =>
+          Number.isFinite(point?.lat) && Number.isFinite(point?.lng))) {
+          const gap = point => Math.round(haversineKm(base, point) * 1000);
+          const access = document.createElement("small");
+          access.className = "bb-track-access";
+          access.textContent = "Des de la base en línia recta (aprox.) · Inici GPX " +
+            gap(track.start) + " m · Final GPX " + gap(track.end) + " m";
+          link.append(access);
+        }
         if (route.duration || route.minutes !== null) {
           const time = document.createElement("small");
           const minutes = route.minutes;

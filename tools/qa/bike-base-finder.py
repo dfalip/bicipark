@@ -24,6 +24,7 @@ with sync_playwright() as pw:
             return p.locator('.bb-result-card').count(),p.locator('.bb-tracks a').count()
         print(w,counts(),p.evaluate("document.documentElement.scrollWidth"),p.inner_text('#routeSummary'))
         assert counts()==(12,18)
+        assert p.locator(".bb-track-access").count()==9
         import re
         for order in ("long","flat","climb",""):
             p.select_option("#routeOrder",order)
@@ -164,6 +165,9 @@ with sync_playwright() as pw:
         assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
         p.select_option('#routeOnly','profile')
         assert counts()==(1,9)
+        access=p.locator(".bb-track-access").all_text_contents()
+        assert len(access)==9 and all(re.search(r"Inici GPX \d+ m · Final GPX \d+ m",a) for a in access)
+        print([a.split("Inici GPX ")[1] for a in access])
         lines=p.locator('.bb-common-scale polyline').evaluate_all(
             "nodes=>nodes.map(n=>n.points.getItem(n.points.length-1).x)")
         assert len(lines)==9 and 63 < min(lines) < 64 and 282 < max(lines) < 284

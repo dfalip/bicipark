@@ -18,6 +18,11 @@ def profile(path):
         height = float(node.findtext("{*}ele"))
         if not all(map(math.isfinite, (lat, lon, height))):
             raise ValueError(path)
+        if abs(lat) > math.pi/2 or abs(lon) > math.pi:
+            raise ValueError(path)
+        endpoint = dict(lat=round(math.degrees(lat), 6), lng=round(math.degrees(lon), 6))
+        if not points:
+            start = endpoint
         if points:
             a = math.sin((lat-prev_lat)/2)**2 + math.cos(lat)*math.cos(prev_lat)*math.sin((lon-prev_lon)/2)**2
             distance += 12742000 * math.asin(math.sqrt(a))
@@ -38,7 +43,7 @@ def profile(path):
     high = max(h for x,h in points)
     line = " ".join(f"{x/distance*300:.1f},{49-45*(h-low)/max(1,high-low):.1f}" for x,h in sorted(keep))
     return dict(low=round(low), high=round(high), meters=round(distance), line=line,
-                samples=sorted(keep))
+                start=start, end=endpoint, samples=sorted(keep))
 
 
 profiles = {i:profile(data/f"gpx/izarpe-route-{i}.gpx") for i in range(1,10)}
