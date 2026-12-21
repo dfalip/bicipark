@@ -181,6 +181,10 @@
       tourGuide: "Guiatge",
       earlyBreakfast: "Esmorzar d’hora",
       freshWater: "Aigua fresca",
+      restaurant: "Restaurant",
+      supermarket: "Supermercat",
+      pool: "Piscina",
+      cyclingArea: "Zona ciclista",
       sportMassage: "Massatge esportiu"
     };
 

@@ -118,12 +118,19 @@ with sync_playwright() as pw:
         assert not p.input_value("#rideStart") and counts()==(12,18)
         for key,expected in [("ebikeRental",(2,9)),("ebikeCharging",(2,3)),
                              ("earlyBreakfast",(2,3)),("tourGuide",(3,3)),
+                             ("restaurant",(4,18)),("supermarket",(2,12)),
+                             ("pool",(4,15)),("cyclingArea",(1,0)),
                              ("freshWater",(1,3)),("sportMassage",(2,3))]:
             option=p.locator(f'.serviceFilter[value="{key}"]')
             assert option.locator('..').locator('.bb-service-count').inner_text()==str(expected[0])
             option.check()
             assert counts()==expected,(key,counts())
             option.uncheck()
+        p.check('[value="supermarket"]')
+        p.fill('#searchInput','aiguamolls')
+        assert counts()==(1,1) and "Supermercat" in p.inner_text(".bb-result-services")
+        p.click("#clearFiltersBtn")
+        assert counts()==(12,18)
         p.check('[value="ebikeCharging"]')
         p.check('[value="tourGuide"]')
         assert counts()==(1,0) and 'Monells' in p.inner_text('#bikeBaseList')
