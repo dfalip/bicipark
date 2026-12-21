@@ -237,12 +237,20 @@ with sync_playwright() as pw:
                 assert button.inner_text()=='Veure base i sortida'
                 assert separation()<50
                 climb=p.locator("#climbFocus")
-                climb.click(timeout=3000)
+                profile=p.locator("#profileClimb")
+                assert "pendent mitjà" in profile.inner_text()
+                profile.click(timeout=3000)
+                profile.click(timeout=3000)
+                assert p.evaluate("document.activeElement.id==='climbFocus'")
                 assert p.locator(".gpx-climb").is_visible()
                 assert climb.inner_text()=="Veure ruta sencera"
                 assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 climb.click()
                 assert p.locator(".gpx-climb").count()==0 and separation()<50
+                if url.endswith("id=9"):
+                    p.locator("#gpxFile").set_input_files("bike-bases/data/gpx/izarpe-route-9.gpx")
+                    profile.wait_for(state="hidden",timeout=3000)
+                    assert climb.is_hidden()
             elif p.locator('#routeAdvice').is_visible():
                 notes+=1
                 if name=='Volta pel Pla de Martís':

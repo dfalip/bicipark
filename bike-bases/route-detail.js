@@ -289,7 +289,13 @@
     };
   }
 
-  function renderTrack(parsed) {
+  const profileButton = document.getElementById("profileClimb");
+  let climbStartKm = null;
+
+  function renderTrack(parsed, catalogue = false) {
+    climbStartKm = null;
+    profileButton.hidden = true;
+    profileButton.onclick = null;
     if (startMarker) startMarker.remove();
     if (climbLayer) climbLayer.remove();
     const climb = document.getElementById("climbFocus");
@@ -333,7 +339,7 @@
         document.getElementById("startPanel").hidden = false;
         const profile = window.IZARPE_PROFILES?.[route.id];
         let section, label;
-        if (profile?.steepestKm && parsed.segments.length === 1 &&
+        if (catalogue && profile?.steepestKm && parsed.segments.length === 1 &&
             Math.abs(parsed.allPoints.at(-1).distance * 1000 - profile.meters) <= 1) {
           const {startM, netM} = profile.steepestKm;
           const km = startM / 1000;
@@ -341,10 +347,20 @@
           label = "Veure km amb més pujada neta · +" + netM + " m (GPX)";
           climb.textContent = label;
           climb.hidden = false;
+          climbStartKm = km;
+          const fmt = n => n.toLocaleString("ca", {maximumFractionDigits: 2});
+          profileButton.textContent = "Veure al mapa · km " + fmt(km) + "–" + fmt(km + 1) +
+            " · +" + netM + " m · " + fmt(netM / 10) + " % de pendent mitjà estimat";
+          profileButton.hidden = false;
+          profileButton.onclick = () => {
+            focusOn("climb", false);
+            climb.focus({preventScroll: true});
+            document.getElementById("routeMap").scrollIntoView({block: "center"});
+          };
         }
         let view = "full";
-        function focusOn(target) {
-          view = view === target ? "full" : target;
+        function focusOn(target, toggle = true) {
+          view = toggle && view === target ? "full" : target;
           if (climbLayer) climbLayer.remove();
           if (view === "climb") {
             climbLayer = L.polyline(section, {
@@ -534,6 +550,15 @@
       );
     }
 
+    if (climbStartKm !== null) {
+      const left = x({distance: climbStartKm});
+      ctx.fillStyle = "rgba(102,37,174,0.28)";
+      ctx.fillRect(left, padT, w / maxDistance, h);
+      ctx.strokeStyle = "#6625ae";
+      ctx.lineWidth = dpr;
+      ctx.strokeRect(left, padT, w / maxDistance, h);
+    }
+
     els.chartElevation.textContent =
       "Altitud GPX: " +
       Math.round(Math.min(...elevations)) +
@@ -561,7 +586,7 @@
       }
 
       const text = await response.text();
-      renderTrack(parseGpx(text));
+      renderTrack(parseGpx(text), true);
     } catch (error) {
       els.status.classList.add("error");
       els.status.textContent =

@@ -862,7 +862,7 @@ but the V4 route page no longer uses .route-layout.
   margin: 1rem 0;
   font-size: .94rem;
 }
-#startFocus, #climbFocus {
+#startFocus, #climbFocus, #profileClimb {
   border: 0;
   border-radius: .75rem;
   padding: .8rem 1rem;
@@ -872,3 +872,5 @@ but the V4 route page no longer uses .route-layout.
   font-weight: 700;
   cursor: pointer;
 }
+
+#profileClimb { margin-top: .75rem; background: #6625ae; }
