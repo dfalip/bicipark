@@ -425,6 +425,24 @@
           label.textContent = "Altitud GPX · " + profile.low + "–" + profile.high + " m" +
             (compare ? " · Track: " + (profile.meters / 1000).toLocaleString("ca", {maximumFractionDigits: 2}) + " km" : " · Escala pròpia");
           link.append(svg, label);
+          if (profile.steepestKm) {
+            const {startM, netM} = profile.steepestKm;
+            const scale = 300 / (compare ? profile.scale.km * 1000 : profile.meters);
+            const band = document.createElementNS(ns, "rect");
+            band.setAttribute("x", startM * scale);
+            band.setAttribute("width", 1000 * scale);
+            band.setAttribute("height", 52);
+            band.setAttribute("fill", "#cb5500");
+            band.setAttribute("opacity", "0.45");
+            svg.append(band);
+            const info = document.createElement("small");
+            info.className = "bb-steepest";
+            const km = m => (m / 1000).toLocaleString("ca", {maximumFractionDigits: 2});
+            info.textContent = "Quilòmetre amb més pujada neta (GPX) · km " +
+              km(startM) + "–" + km(startM + 1000) + " · +" + netM +
+              " m · Pendent mitjà estimat " + (netM / 10).toLocaleString("ca") + " %";
+            link.append(info);
+          }
         }
         details.append(link);
         const source = sourceLink(route);

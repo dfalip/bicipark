@@ -181,6 +181,10 @@ with sync_playwright() as pw:
         access=p.locator(".bb-track-access").all_text_contents()
         assert len(access)==9 and all(re.search(r"Inici GPX \d+ m · Final GPX \d+ m",a) for a in access)
         print([a.split("Inici GPX ")[1] for a in access])
+        assert p.locator(".bb-steepest:visible").count()==9
+        bands=p.locator(".bb-common-scale rect").evaluate_all(
+            "nodes=>nodes.map(n=>[n.x.baseVal.value,n.width.baseVal.value])")
+        assert len(bands)==9 and all(0<=x and x+w<=300 and w==bands[0][1] for x,w in bands)
         lines=p.locator('.bb-common-scale polyline').evaluate_all(
             "nodes=>nodes.map(n=>n.points.getItem(n.points.length-1).x)")
         assert len(lines)==9 and 63 < min(lines) < 64 and 282 < max(lines) < 284

@@ -1,10 +1,30 @@
 """Build compact distance/elevation profiles from the nine local Izarpe tracks."""
+from bisect import bisect_right
 import json
 import math
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
 data = Path(__file__).resolve().parents[1] / "bike-bases/data"
+
+
+def steepest_km(points):
+    # Linear interpolation. The gain can peak only where either end crosses a sample.
+    samples = dict(points)
+    xs = list(samples)
+    if xs[-1] < 1000:
+        return None
+
+    def elevation(x):
+        i = bisect_right(xs, x)
+        if i == len(xs):
+            return samples[xs[-1]]
+        a, b = xs[i-1], xs[i]
+        return samples[a] + (samples[b]-samples[a]) * (x-a)/(b-a)
+
+    starts = (x for d in xs for x in (d, d-1000) if 0 <= x <= xs[-1]-1000)
+    gain, start = max((elevation(x+1000)-elevation(x), x) for x in starts)
+    return dict(startM=round(start), netM=round(gain)) if gain > 0 else None
 
 
 def profile(path):
@@ -42,7 +62,7 @@ def profile(path):
     low = min(h for x,h in points)
     high = max(h for x,h in points)
     line = " ".join(f"{x/distance*300:.1f},{49-45*(h-low)/max(1,high-low):.1f}" for x,h in sorted(keep))
-    return dict(low=round(low), high=round(high), meters=round(distance), line=line,
+    return dict(steepestKm=steepest_km(points), low=round(low), high=round(high), meters=round(distance), line=line,
                 start=start, end=endpoint, samples=sorted(keep))
 
 
