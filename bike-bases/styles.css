@@ -862,7 +862,7 @@ but the V4 route page no longer uses .route-layout.
   margin: 1rem 0;
   font-size: .94rem;
 }
-#startFocus {
+#startFocus, #climbFocus {
   border: 0;
   border-radius: .75rem;
   padding: .8rem 1rem;

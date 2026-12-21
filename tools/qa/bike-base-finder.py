@@ -236,6 +236,13 @@ with sync_playwright() as pw:
                 button.click()
                 assert button.inner_text()=='Veure base i sortida'
                 assert separation()<50
+                climb=p.locator("#climbFocus")
+                climb.click(timeout=3000)
+                assert p.locator(".gpx-climb").is_visible()
+                assert climb.inner_text()=="Veure ruta sencera"
+                assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                climb.click()
+                assert p.locator(".gpx-climb").count()==0 and separation()<50
             elif p.locator('#routeAdvice').is_visible():
                 notes+=1
                 if name=='Volta pel Pla de Martís':
