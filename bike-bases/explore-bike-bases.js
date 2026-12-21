@@ -437,7 +437,7 @@
   }
 
   function applyFilters() {
-    const text = normalize(els.search.value);
+    const terms = normalize(els.search.value).split(/\s+/).filter(Boolean);
     const type = els.type.value;
     const mode = els.mode.value;
     const minimumScore = Number(els.score.value || 0);
@@ -457,18 +457,20 @@
         ].join(" ")
       );
 
-      const baseMatch = haystack.includes(text);
+      const routeTerms = terms.filter(term => !haystack.includes(term));
+      const baseMatch = routeTerms.length === 0;
       const izarpe = s.id === "camping-izarpe";
       const routes = izarpe ? window.BICIPARK_IZARPE_ROUTES :
         window.BICIPARK_BASE_ROUTES?.[s.id]?.routes;
       item.matches = (routes || []).map(route => ({
-        matchedPlaces: text ? (route.pois || route.highlights?.map(h => h.title) || [])
-          .filter(place => normalize(place).includes(text)) : [],
+        matchedPlaces: !baseMatch ? (route.pois || route.highlights?.map(h => h.title) || [])
+          .filter(place => routeTerms.some(term => normalize(place).includes(term))) : [],
         ...route, minutes: estimate(route.distanceKm, route.ascentM ?? route.elevationGainM), gain: route.ascentM ?? route.elevationGainM,
         page: izarpe ? "./route.html" : "./base-route.html"
       })).filter(route =>
         (els.only.value !== "profile" || (izarpe && window.IZARPE_PROFILES?.[route.id])) &&
-        (baseMatch || normalize(route.name).includes(text) || route.matchedPlaces.length) &&
+        routeTerms.every(term => normalize(route.name).includes(term) ||
+          route.matchedPlaces.some(place => normalize(place).includes(term))) &&
         (!mode || route.mode === mode) &&
         (!(climb.valueAsNumber > 0) || route.minutes !== null) &&
         (!deadline.value || (route.minutes !== null && route.minutes <= availableMinutes())) &&
