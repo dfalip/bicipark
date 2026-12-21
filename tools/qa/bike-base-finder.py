@@ -25,6 +25,18 @@ with sync_playwright() as pw:
         print(w,counts(),p.evaluate("document.documentElement.scrollWidth"),p.inner_text('#routeSummary'))
         assert counts()==(12,18)
         assert p.locator(".bb-track-access").count()==9
+        for grade,expected in [("0",0),("5.1",1),("8",3),("13.4",8),("18",9)]:
+            p.fill("#routeGrade",grade)
+            assert counts()==(int(expected>0),expected)
+            assert p.locator(".bb-common-scale").count()==expected
+        p.fill("#routeGrade","-1")
+        assert counts()==(0,0) and "pendent" in p.inner_text("#routeSummary")
+        p.fill("#routeGrade","8")
+        p.reload()
+        p.locator(".bb-tracks").first.wait_for()
+        assert counts()==(1,3) and p.input_value("#routeGrade")=="8"
+        p.click("#clearFiltersBtn")
+        assert counts()==(12,18) and not p.input_value("#routeGrade")
         import re
         for order in ("long","flat","climb",""):
             p.select_option("#routeOrder",order)

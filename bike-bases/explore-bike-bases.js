@@ -204,7 +204,8 @@
   const climb = document.getElementById("rideClimb");
   const departure = document.getElementById("rideStart");
   const deadline = document.getElementById("rideDeadline");
-  const inputs = [...ranges.flat(), speed, stops, limit, climb, departure, deadline];
+  const grade = document.getElementById("routeGrade");
+  const inputs = [...ranges.flat(), grade, speed, stops, limit, climb, departure, deadline];
   function availableMinutes() {
     if (!deadline.value) return Infinity;
     return ((deadline.valueAsNumber - departure.valueAsNumber) / 60000 + 1440) % 1440;
@@ -229,6 +230,7 @@
   const hasRange = () => inputs.some(input => input.value || input.validity.badInput);
 
   function rangeError() {
+    if (!grade.validity.valid) return "Indica un pendent de zero o més amb un màxim d’un decimal.";
     if (!departure.validity.valid) return "Completa l’hora de sortida.";
     if (!deadline.validity.valid) return "Completa l’hora límit d’arribada.";
     if (deadline.value && !departure.value) return "Indica l’hora de sortida per calcular el temps disponible.";
@@ -393,7 +395,7 @@
           svg.setAttribute("viewBox", "0 0 300 52");
           svg.setAttribute("preserveAspectRatio", "none");
           svg.setAttribute("aria-hidden", "true");
-          const compare = els.only.value === "profile";
+          const compare = els.only.value === "profile" || Boolean(grade.value);
           const points = compare ? profile.common : profile.line;
           const end = points.split(" ").pop().split(",")[0];
           if (compare) {
@@ -491,6 +493,8 @@
         page: izarpe ? "./route.html" : "./base-route.html"
       })).filter(route =>
         (els.only.value !== "profile" || (izarpe && window.IZARPE_PROFILES?.[route.id])) &&
+        (!grade.value || (izarpe &&
+          window.IZARPE_PROFILES?.[route.id]?.steepestKm?.netM / 10 <= grade.valueAsNumber)) &&
         routeTerms.every(term => normalize(route.name).includes(term) ||
           route.matchedPlaces.some(place => normalize(place).includes(term))) &&
         (!mode || route.mode === mode) &&
