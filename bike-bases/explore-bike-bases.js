@@ -368,10 +368,18 @@
         const sum = (key, unit) => visible.every(r => Number.isFinite(r[key]))
           ? visible.reduce((n, r) => n + r[key], 0).toLocaleString("ca", {maximumFractionDigits: 2}) + unit
           : "Total incomplet (" + unit.trim() + ")";
+        let duration = "";
+        if (visible.length && speed.value) {
+          const minutes = visible.reduce((n, r) => n + (r.minutes ?? NaN), 0);
+          duration = Number.isSafeInteger(minutes)
+            ? " · Temps estimat total: " + Math.floor(minutes / 60) + " h " + minutes % 60 + " min" +
+              (Number(stops.value) ? " (parades per sortida incloses)" : "")
+            : " · Temps total incomplet";
+        }
         total.textContent = selected.size
           ? "Sortides visibles seleccionades · " + visible.length +
             (visible.length ? " · " + sum("distanceKm", " km") + " · " + sum("gain", " m+") : "") +
-            (hidden ? " · Fora del filtre i del total: " + hidden : "") + " · Sense trasllats"
+            duration + (hidden ? " · Fora del filtre i del total: " + hidden : "") + " · Sense trasllats"
           : "Selecciona sortides per sumar distància i desnivell.";
         reset.hidden = !selected.size;
       }
