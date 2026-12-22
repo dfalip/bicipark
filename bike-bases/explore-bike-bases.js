@@ -170,7 +170,7 @@
     }
   }
 
-  function serviceBadges(item) {
+  function serviceLabels(item) {
     const labels = {
       bikeStorage: "🔒 Guarda-bicis",
       repair: "🔧 Taller",
@@ -193,7 +193,11 @@
         item.detail.services &&
         item.detail.services[key] === true
       )
-      .map(([, label]) =>
+      .map(([, label]) => label);
+  }
+
+  function serviceBadges(item) {
+    return serviceLabels(item).map(label =>
         '<span>' + label + '</span>'
       )
       .join("");
@@ -376,6 +380,8 @@
       const rides = new Map();
       save.onclick = () => {
         const lines = [item.summary.name, total.textContent];
+        const services = serviceLabels(item);
+        if (services.length) lines.push("Serveis de la base segons la fitxa · " + services.join(", "));
         if (speed.value) lines.push([
           departure.value && "Sortida " + departure.value,
           speed.value + " km/h", (stops.value || 0) + " min de pausa per ruta",
@@ -571,6 +577,7 @@
           s.locality,
           s.region,
           s.categoryLabel,
+          ...serviceLabels(item),
           ...(s.modeLabels || [])
         ].join(" ")
       );
