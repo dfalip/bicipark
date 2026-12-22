@@ -518,4 +518,4 @@ body {
 .bb-plan-total { display:block; padding: 8px 12px; background:#d8f1e8; font-weight:600; }
 .bb-plan { display:flex; align-items:center; gap:8px; padding:10px 12px; cursor:pointer; }
 .bb-plan input { width:20px; height:20px; accent-color:#125646; }
-.bb-plan-total + button { margin:8px 12px; padding:10px; cursor:pointer; }
+.bb-plan-total ~ button { margin:8px 12px; padding:10px; cursor:pointer; }

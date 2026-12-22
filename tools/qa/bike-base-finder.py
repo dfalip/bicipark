@@ -78,6 +78,12 @@ with sync_playwright() as pw:
         assert "El conjunt supera el límit en 20 min" in total.inner_text()
         p.fill("#routeMinKm","45")
         assert "00:18 (l’endemà)" in total.inner_text() and "Marge del conjunt: 162 min" in total.inner_text()
+        save=p.get_by_role("button",name="Descarrega el pla (.txt)")
+        with p.expect_download() as event:
+            save.click()
+        plan=event.value.path().read_text(encoding="utf-8")
+        assert "00:18 (l’endemà)" in plan and "198 min" in plan
+        assert plan.count("?id=")==1 and "47 km" in plan and "43 km" not in plan
         for field in ("rideLimit","rideDeadline","rideStart"):
             p.fill("#"+field,"")
         assert "3 h 18 min" in total.inner_text()
@@ -92,6 +98,7 @@ with sync_playwright() as pw:
         assert p.input_value("#routeOrder")=="flat"
         assert p.locator(".bb-plan input:checked").count()==2
         p.locator(".bb-plan-total + button").click()
+        assert save.count()==0
         assert p.locator(".bb-plan input:checked").count()==0
         assert counts()==(1,3) and p.input_value("#sortFilter")=="matches"
         assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")

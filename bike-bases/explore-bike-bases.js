@@ -362,6 +362,26 @@
       const reset = document.createElement("button");
       reset.type = "button";
       reset.textContent = "Buida la selecció";
+      const save = document.createElement("button");
+      save.type = "button";
+      save.textContent = "Descarrega el pla (.txt)";
+      const rides = new Map();
+      save.onclick = () => {
+        const lines = [item.summary.name, total.textContent];
+        if (speed.value) lines.push([
+          departure.value && "Sortida " + departure.value,
+          speed.value + " km/h", (stops.value || 0) + " min de pausa per ruta",
+          (climb.value || 0) + " min extra per 100 m de pujada"
+        ].filter(Boolean).join(" · "));
+        for (const [key, ride] of rides) {
+          if (selected.has(key)) lines.push("", ...ride);
+        }
+        const file = document.createElement("a");
+        file.download = "bicipark-" + id + ".txt";
+        file.href = URL.createObjectURL(new Blob([lines.join("\n")], {type:"text/plain;charset=utf-8"}));
+        file.click();
+        setTimeout(() => URL.revokeObjectURL(file.href), 30000);
+      };
       function updatePlan() {
         const visible = item.matches.filter(r => selected.has(r.id));
         const hidden = selected.size - visible.length;
@@ -391,6 +411,7 @@
             (visible.length ? " · " + sum("distanceKm", " km") + " · " + sum("gain", " m+") : "") +
             duration + (hidden ? " · Fora del filtre i del total: " + hidden : "") + " · Sense trasllats"
           : "Selecciona sortides per sumar distància i desnivell.";
+        save.hidden = !visible.length;
         reset.hidden = !selected.size;
       }
       reset.onclick = () => {
@@ -400,7 +421,7 @@
         rememberSearch();
         summary.focus();
       };
-      details.append(total, reset);
+      details.append(total, reset, save);
       updatePlan();
       for (const route of item.matches) {
         const link = document.createElement("a");
@@ -499,6 +520,11 @@
         details.append(link);
         const source = sourceLink(route);
         if (source) details.append(source);
+        rides.set(route.id, [
+          route.name, metrics.textContent,
+          Number.isFinite(route.minutes) && "Temps estimat · " + route.minutes + " min",
+          link.href, source && "Font · " + source.href
+        ].filter(Boolean));
         const label = document.createElement("label");
         label.className = "bb-plan";
         const box = document.createElement("input");
