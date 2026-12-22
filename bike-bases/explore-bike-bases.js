@@ -205,7 +205,14 @@
   const departure = document.getElementById("rideStart");
   const deadline = document.getElementById("rideDeadline");
   const grade = document.getElementById("routeGrade");
-  const inputs = [...ranges.flat(), grade, speed, stops, limit, climb, departure, deadline];
+  const radius = document.getElementById("routeRadius");
+  function endpointGaps(base, id) {
+    const track = base.id === "camping-izarpe" && window.IZARPE_PROFILES?.[id];
+    if (!track || ![base, track.start, track.end].every(point =>
+      Number.isFinite(point?.lat) && Number.isFinite(point?.lng))) return null;
+    return [track.start, track.end].map(point => Math.round(haversineKm(base, point) * 1000));
+  }
+  const inputs = [...ranges.flat(), radius, grade, speed, stops, limit, climb, departure, deadline];
   function availableMinutes() {
     if (!deadline.value) return Infinity;
     return ((deadline.valueAsNumber - departure.valueAsNumber) / 60000 + 1440) % 1440;
@@ -230,6 +237,7 @@
   const hasRange = () => inputs.some(input => input.value || input.validity.badInput);
 
   function rangeError() {
+    if (!radius.validity.valid) return "Indica un radi en metres enters de zero o més.";
     if (!grade.validity.valid) return "Indica un pendent de zero o més amb un màxim d’un decimal.";
     if (!departure.validity.valid) return "Completa l’hora de sortida.";
     if (!deadline.validity.valid) return "Completa l’hora límit d’arribada.";
@@ -431,15 +439,11 @@
           Number.isFinite(route.distanceKm) && route.distanceKm.toLocaleString("ca") + " km",
           Number.isFinite(route.gain) && route.gain + " m+"].filter(Boolean).join(" · ");
         link.append(route.name, metrics);
-        const base = item.summary;
-        const track = base.id === "camping-izarpe" && window.IZARPE_PROFILES?.[route.id];
-        if (track && [base, track.start, track.end].every(point =>
-          Number.isFinite(point?.lat) && Number.isFinite(point?.lng))) {
-          const gap = point => Math.round(haversineKm(base, point) * 1000);
+        if (route.gaps) {
           const access = document.createElement("small");
           access.className = "bb-track-access";
           access.textContent = "Des de la base en línia recta (aprox.) · Inici GPX " +
-            gap(track.start) + " m · Final GPX " + gap(track.end) + " m";
+            route.gaps[0] + " m · Final GPX " + route.gaps[1] + " m";
           link.append(access);
         }
         if (route.duration || route.minutes !== null) {
@@ -521,7 +525,7 @@
         const source = sourceLink(route);
         if (source) details.append(source);
         rides.set(route.id, [
-          route.name, metrics.textContent,
+          route.name, metrics.textContent, link.querySelector(".bb-track-access")?.textContent,
           Number.isFinite(route.minutes) && "Temps estimat · " + route.minutes + " min",
           link.href, source && "Font · " + source.href
         ].filter(Boolean));
@@ -580,9 +584,11 @@
         matchedPlaces: !baseMatch ? (route.pois || route.highlights?.map(h => h.title) || [])
           .filter(place => routeTerms.some(term => normalize(place).includes(term))) : [],
         ...route, minutes: estimate(route.distanceKm, route.ascentM ?? route.elevationGainM), gain: route.ascentM ?? route.elevationGainM,
+        gaps: endpointGaps(s, route.id),
         page: izarpe ? "./route.html" : "./base-route.html"
       })).filter(route =>
         (els.only.value !== "profile" || (izarpe && window.IZARPE_PROFILES?.[route.id])) &&
+        (!radius.value || route.gaps?.every(m => m <= radius.valueAsNumber)) &&
         (!grade.value || (izarpe &&
           window.IZARPE_PROFILES?.[route.id]?.steepestKm?.netM / 10 <= grade.valueAsNumber)) &&
         routeTerms.every(term => normalize(route.name).includes(term) ||

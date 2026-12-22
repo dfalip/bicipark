@@ -25,6 +25,14 @@ with sync_playwright() as pw:
         print(w,counts(),p.evaluate("document.documentElement.scrollWidth"),p.inner_text('#routeSummary'))
         assert counts()==(12,18)
         assert p.locator(".bb-track-access").count()==9
+        for radius,expected in [("127",0),("128",9),("10000",9),("-1",0)]:
+            p.fill("#routeRadius",radius)
+            assert counts()==(int(expected>0),expected)
+        p.fill("#routeRadius","128")
+        p.fill("#routeGrade","8")
+        assert counts()==(1,3)
+        p.click("#clearFiltersBtn")
+        assert counts()==(12,18) and not p.input_value("#routeRadius")
         for grade,expected in [("0",0),("5.1",1),("8",3),("13.4",8),("18",9)]:
             p.fill("#routeGrade",grade)
             assert counts()==(int(expected>0),expected)
