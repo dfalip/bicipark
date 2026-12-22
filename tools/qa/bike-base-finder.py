@@ -59,9 +59,22 @@ with sync_playwright() as pw:
         assert p.locator(".bb-match-count").all_text_contents()==["3 fitxes coincidents","1 fitxa coincident"]
         p.select_option("#minMatches","2")
         assert counts()==(1,3)
+        boxes=p.locator(".bb-plan input")
+        boxes.nth(0).check()
+        boxes.nth(1).check()
+        total=p.locator(".bb-plan-total")
+        assert "· 2 ·" in total.inner_text() and " m+" in total.inner_text()
+        assert "90 km · 899 m+" in total.inner_text()
+        p.fill("#routeMinKm","45")
+        assert "47 km · 829 m+" in total.inner_text() and "fora del filtre i del total: 1" in total.inner_text().lower()
+        p.fill("#routeMinKm","40")
+        assert "90 km · 899 m+" in total.inner_text()
         p.reload()
         p.locator(".bb-tracks a:not(.bb-route-source)").first.wait_for(timeout=4000)
         assert p.input_value("#routeOrder")=="flat"
+        assert p.locator(".bb-plan input:checked").count()==2
+        p.locator(".bb-plan-total + button").click()
+        assert p.locator(".bb-plan input:checked").count()==0
         assert counts()==(1,3) and p.input_value("#sortFilter")=="matches"
         assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
         p.click("#clearFiltersBtn")

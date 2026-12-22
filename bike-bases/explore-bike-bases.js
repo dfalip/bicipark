@@ -281,6 +281,7 @@
     return source;
   }
 
+  const plans = new Map();
   function renderList() {
     els.count.textContent = String(state.filtered.length);
     els.empty.classList.toggle("hidden", state.filtered.length !== 0);
@@ -352,6 +353,37 @@
       const summary = document.createElement("summary");
       summary.textContent = "Veure recorreguts (" + item.matches.length + ")";
       details.append(summary);
+      const id = item.summary.id;
+      if (!plans.has(id)) plans.set(id, new Set());
+      const selected = plans.get(id);
+      if (selected.size) details.open = true;
+      const total = document.createElement("output");
+      total.className = "bb-plan-total";
+      const reset = document.createElement("button");
+      reset.type = "button";
+      reset.textContent = "Buida la selecció";
+      function updatePlan() {
+        const visible = item.matches.filter(r => selected.has(r.id));
+        const hidden = selected.size - visible.length;
+        const sum = (key, unit) => visible.every(r => Number.isFinite(r[key]))
+          ? visible.reduce((n, r) => n + r[key], 0).toLocaleString("ca", {maximumFractionDigits: 2}) + unit
+          : "Total incomplet (" + unit.trim() + ")";
+        total.textContent = selected.size
+          ? "Sortides visibles seleccionades · " + visible.length +
+            (visible.length ? " · " + sum("distanceKm", " km") + " · " + sum("gain", " m+") : "") +
+            (hidden ? " · Fora del filtre i del total: " + hidden : "") + " · Sense trasllats"
+          : "Selecciona sortides per sumar distància i desnivell.";
+        reset.hidden = !selected.size;
+      }
+      reset.onclick = () => {
+        selected.clear();
+        details.querySelectorAll(".bb-plan input").forEach(box => { box.checked = false; });
+        updatePlan();
+        rememberSearch();
+        summary.focus();
+      };
+      details.append(total, reset);
+      updatePlan();
       for (const route of item.matches) {
         const link = document.createElement("a");
         link.href = route.page + "?id=" + encodeURIComponent(route.id);
@@ -449,6 +481,20 @@
         details.append(link);
         const source = sourceLink(route);
         if (source) details.append(source);
+        const label = document.createElement("label");
+        label.className = "bb-plan";
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.checked = selected.has(route.id);
+        box.setAttribute("aria-label", "Selecciona " + route.name);
+        box.onchange = () => {
+          if (box.checked) selected.add(route.id);
+          else selected.delete(route.id);
+          updatePlan();
+          rememberSearch();
+        };
+        label.append(box, "Selecciona la sortida");
+        details.append(label);
       }
       els.list.children[index].querySelector(".bb-result-footer").before(details);
     });
@@ -708,7 +754,7 @@
   function rememberSearch() {
     const values = Object.fromEntries(fields.map(field => [field.id, field.value]));
     if (values.sortFilter === "distance") values.sortFilter = "score";
-    const bikeSearch = { values, services: selectedServices(), open: planner.open };
+    const bikeSearch = { plans: Array.from(plans, ([id, ids]) => [id, [...ids]]), values, services: selectedServices(), open: planner.open };
     try {
       history.replaceState({ ...history.state, bikeSearch }, "");
     } catch {
@@ -725,6 +771,7 @@
       field.value = value;
     }
     for (const box of els.serviceFilters) box.checked = saved.services.includes(box.value);
+    for (const [id, ids] of saved.plans || []) plans.set(id, new Set(ids));
     planner.open = saved.open === true;
   }
 
