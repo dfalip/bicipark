@@ -375,6 +375,16 @@
             ? " · Temps estimat total: " + Math.floor(minutes / 60) + " h " + minutes % 60 + " min" +
               (Number(stops.value) ? " (parades per sortida incloses)" : "")
             : " · Temps total incomplet";
+          if (Number.isSafeInteger(minutes)) {
+            if (departure.value) duration += " · Si les fas seguides · " + arrival(minutes);
+            const budget = Math.min(availableMinutes(), limit.value ? limit.valueAsNumber : Infinity);
+            if (Number.isFinite(budget)) {
+              const margin = budget - minutes;
+              duration += margin < 0
+                ? " · El conjunt supera el límit en " + (-margin) + " min"
+                : " · Marge del conjunt: " + margin + " min";
+            }
+          }
         }
         total.textContent = selected.size
           ? "Sortides visibles seleccionades · " + visible.length +
