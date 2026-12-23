@@ -298,6 +298,18 @@ with sync_playwright() as pw:
             assert len(set(targets))==2 and url not in targets, (name,targets)
             assert all(target in dict(links) for target in targets), targets
             assert all(" km" in line for line in related.all_text_contents())
+            assert related.locator("small").count()==2
+            selector=p.locator(".related-rides select")
+            selector.select_option("gain")
+            assert all("m de pujada menys" in line for line in related.all_text_contents())
+            if url.endswith("id=5"):
+                assert "384 m de pujada menys" in related.first.inner_text()
+            selector.select_option("short")
+            assert all("km menys" in line for line in related.all_text_contents())
+            if url.endswith("id=7"):
+                assert related.count()==0 and "Cap altra ruta" in p.inner_text(".related-rides")
+            selector.select_option("near")
+            assert related.count()==2
             if '/route.html?' in url:
                 button=p.locator('#startFocus')
                 button.wait_for(timeout=4000)
