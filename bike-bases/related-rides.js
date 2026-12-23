@@ -18,7 +18,14 @@ function showRelatedRides(current, routes) {
   label.append("Prioritza ", order);
   const results = document.createElement("div");
   results.setAttribute("aria-live", "polite");
-  nav.append(heading, note, label, results);
+  const sameMode = document.createElement("input");
+  sameMode.type = "checkbox";
+  const modeLabel = document.createElement("label");
+  modeLabel.className = "ride-mode";
+  const modes = {road: "Carretera", gravel: "Gravel", mtb: "BTT"};
+  modeLabel.hidden = !Object.hasOwn(modes, current.mode);
+  modeLabel.append(sameMode, "Només la mateixa modalitat principal (" + modes[current.mode] + ")");
+  nav.append(heading, note, label, modeLabel, results);
 
   function delta(value, unit, equal) {
     const amount = Number(Math.abs(value).toFixed(2));
@@ -46,17 +53,18 @@ function showRelatedRides(current, routes) {
   }
 
   function render() {
-    let rides = options;
+    let rides = sameMode.checked ? options.filter(r => r.mode === current.mode) : options;
     if (order.value === "gain") {
-      rides = options.filter(r => Number.isFinite(ascent(r)) && ascent(r) < ascent(current))
+      rides = rides.filter(r => Number.isFinite(ascent(r)) && ascent(r) < ascent(current))
         .sort((a,b) => ascent(a) - ascent(b));
     } else if (order.value === "short") {
-      rides = options.filter(r => r.distanceKm < current.distanceKm)
+      rides = rides.filter(r => r.distanceKm < current.distanceKm)
         .sort((a,b) => a.distanceKm - b.distanceKm);
     }
     results.replaceChildren(...rides.slice(0,2).map(card));
     if (!rides.length) results.textContent = "Cap altra ruta de la base compleix aquest criteri segons les dades disponibles.";
   }
+  sameMode.onchange = render;
   order.onchange = render;
   render();
   nav.hidden = false;

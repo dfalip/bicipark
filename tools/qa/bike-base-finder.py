@@ -290,6 +290,7 @@ with sync_playwright() as pw:
         assert len({s["url"] for s in sources})==16
         assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
         notes=0
+        mode_counts=[]
         for url,name in links:
             p.goto(url,wait_until='domcontentloaded')
             assert p.inner_text('#routeName',timeout=2000)==name, (url,name)
@@ -300,6 +301,16 @@ with sync_playwright() as pw:
             assert all(" km" in line for line in related.all_text_contents())
             assert related.locator("small").count()==2
             selector=p.locator(".related-rides select")
+            same=p.locator(".related-rides input")
+            same.check()
+            mode_counts.append(related.count())
+            if url.endswith("id=5"):
+                assert {a.split("?id=")[1] for a in related.evaluate_all("links=>links.map(a=>a.href)")}=={"4","6"}
+                selector.select_option("gain")
+                assert related.count()==0
+                selector.select_option("near")
+            assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            same.uncheck()
             selector.select_option("gain")
             assert all("m de pujada menys" in line for line in related.all_text_contents())
             if url.endswith("id=5"):
@@ -345,6 +356,7 @@ with sync_playwright() as pw:
                 if name=='Volta pel Pla de Martís':
                     assert 'Casa dels Enginyers' in p.inner_text('#routeAdvice')
             assert not errors, errors
+        assert sorted(mode_counts)==[0]*4+[1]*2+[2]*12,mode_counts
         assert notes==6
         print(len(links),'detail links verified')
         p.close()
