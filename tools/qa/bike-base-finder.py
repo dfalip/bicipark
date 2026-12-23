@@ -305,7 +305,7 @@ with sync_playwright() as pw:
             same.check()
             mode_counts.append(related.count())
             if url.endswith("id=5"):
-                assert {a.split("?id=")[1] for a in related.evaluate_all("links=>links.map(a=>a.href)")}=={"4","6"}
+                assert {a.split("?id=")[1].split("&")[0] for a in related.evaluate_all("links=>links.map(a=>a.href)")}=={"4","6"}
                 selector.select_option("gain")
                 assert related.count()==0
                 selector.select_option("near")
@@ -356,6 +356,25 @@ with sync_playwright() as pw:
                 if name=='Volta pel Pla de Martís':
                     assert 'Casa dels Enginyers' in p.inner_text('#routeAdvice')
             assert not errors, errors
+        example=next(href for href,_ in links if href.endswith("id=5"))
+        p.goto(example+"&compare=invalid&sameMode=no&extra=ignore")
+        assert selector.input_value()=="near" and not same.is_checked()
+        same.check()
+        selector.select_option("short")
+        p.reload()
+        assert selector.input_value()=="short" and same.is_checked()
+        assert related.count()==0
+        selector.select_option("near")
+        related.first.click()
+        p.wait_for_url("**/route.html?id=4&sameMode=1")
+        assert same.is_checked() and "extra" not in p.url
+        selector.select_option("gain")
+        related.first.click()
+        p.wait_for_url("**/route.html?id=5&compare=gain&sameMode=1")
+        assert selector.input_value()=="gain" and same.is_checked()
+        same.uncheck()
+        selector.select_option("near")
+        assert p.url==example
         assert sorted(mode_counts)==[0]*4+[1]*2+[2]*12,mode_counts
         assert notes==6
         print(len(links),'detail links verified')

@@ -32,9 +32,22 @@ function showRelatedRides(current, routes) {
     return amount ? amount.toLocaleString("ca") + unit + (value < 0 ? " menys" : " més") : equal;
   }
 
+  const initial = new URLSearchParams(location.search);
+  if (["gain", "short"].includes(initial.get("compare"))) order.value = initial.get("compare");
+  sameMode.checked = !modeLabel.hidden && initial.get("sameMode") === "1";
+
+  function setFilters(params) {
+    if (order.value === "near") params.delete("compare");
+    else params.set("compare", order.value);
+    if (sameMode.checked) params.set("sameMode", "1");
+    else params.delete("sameMode");
+  }
+
   function card(ride) {
     const link = document.createElement("a");
-    link.href = "?id=" + encodeURIComponent(ride.id);
+    const params = new URLSearchParams({id: ride.id});
+    setFilters(params);
+    link.href = "?" + params;
     const title = document.createElement("strong");
     title.textContent = ride.name;
     const gain = ride.ascentM ?? ride.elevationGainM;
@@ -64,8 +77,14 @@ function showRelatedRides(current, routes) {
     results.replaceChildren(...rides.slice(0,2).map(card));
     if (!rides.length) results.textContent = "Cap altra ruta de la base compleix aquest criteri segons les dades disponibles.";
   }
-  sameMode.onchange = render;
-  order.onchange = render;
+  function update() {
+    render();
+    const url = new URL(location.href);
+    setFilters(url.searchParams);
+    history.replaceState(history.state, "", url);
+  }
+  sameMode.onchange = update;
+  order.onchange = update;
   render();
   nav.hidden = false;
 }
