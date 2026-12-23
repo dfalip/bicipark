@@ -60,6 +60,7 @@
       return;
     }
 
+    window.showRelatedRides?.(route, window.BICIPARK_BASE_ROUTES[route.baseId]?.routes || []);
     document.title = route.name + " \u00b7 Bicipark";
 
     text("routeOrigin", route.classification);

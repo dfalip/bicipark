@@ -22,6 +22,7 @@
     return;
   }
 
+  window.showRelatedRides?.(route, routes);
   document.title =
     route.name + " \u00B7 Bicipark \u00B7 Camping Izarpe";
 

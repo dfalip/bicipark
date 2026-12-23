@@ -293,6 +293,11 @@ with sync_playwright() as pw:
         for url,name in links:
             p.goto(url,wait_until='domcontentloaded')
             assert p.inner_text('#routeName',timeout=2000)==name, (url,name)
+            related=p.locator(".related-rides a")
+            targets=related.evaluate_all("links => links.map(a=>a.href)")
+            assert len(set(targets))==2 and url not in targets, (name,targets)
+            assert all(target in dict(links) for target in targets), targets
+            assert all(" km" in line for line in related.all_text_contents())
             if '/route.html?' in url:
                 button=p.locator('#startFocus')
                 button.wait_for(timeout=4000)
