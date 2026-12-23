@@ -15,6 +15,7 @@ function showRelatedRides(current, routes) {
   order.add(new Option("Distància semblant", "near"));
   order.add(new Option("Menys pujada acumulada", "gain"));
   order.add(new Option("Menys quilòmetres", "short"));
+  order.add(new Option("Menys km i menys pujada", "both"));
   label.append("Prioritza ", order);
   const results = document.createElement("div");
   results.setAttribute("aria-live", "polite");
@@ -33,7 +34,7 @@ function showRelatedRides(current, routes) {
   }
 
   const initial = new URLSearchParams(location.search);
-  if (["gain", "short"].includes(initial.get("compare"))) order.value = initial.get("compare");
+  if (["gain", "short", "both"].includes(initial.get("compare"))) order.value = initial.get("compare");
   sameMode.checked = !modeLabel.hidden && initial.get("sameMode") === "1";
 
   function setFilters(params) {
@@ -67,8 +68,10 @@ function showRelatedRides(current, routes) {
 
   function render() {
     let rides = sameMode.checked ? options.filter(r => r.mode === current.mode) : options;
-    if (order.value === "gain") {
-      rides = rides.filter(r => Number.isFinite(ascent(r)) && ascent(r) < ascent(current))
+    if (order.value === "gain" || order.value === "both") {
+      rides = rides.filter(r => Number.isFinite(ascent(current)) &&
+        Number.isFinite(ascent(r)) && ascent(r) < ascent(current) &&
+        (order.value !== "both" || r.distanceKm < current.distanceKm))
         .sort((a,b) => ascent(a) - ascent(b));
     } else if (order.value === "short") {
       rides = rides.filter(r => r.distanceKm < current.distanceKm)

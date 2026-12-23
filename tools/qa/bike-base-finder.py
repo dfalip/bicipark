@@ -290,6 +290,7 @@ with sync_playwright() as pw:
         assert len({s["url"] for s in sources})==16
         assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
         notes=0
+        both_counts=[]
         mode_counts=[]
         for url,name in links:
             p.goto(url,wait_until='domcontentloaded')
@@ -311,6 +312,10 @@ with sync_playwright() as pw:
                 selector.select_option("near")
             assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
             same.uncheck()
+            selector.select_option("both")
+            both_counts.append(related.count())
+            assert all("km menys" in line and "m de pujada menys" in line for line in related.all_text_contents())
+            assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
             selector.select_option("gain")
             assert all("m de pujada menys" in line for line in related.all_text_contents())
             if url.endswith("id=5"):
@@ -356,6 +361,7 @@ with sync_playwright() as pw:
                 if name=='Volta pel Pla de Martís':
                     assert 'Casa dels Enginyers' in p.inner_text('#routeAdvice')
             assert not errors, errors
+        print("combined",sum(bool(n) for n in both_counts),sum(both_counts))
         example=next(href for href,_ in links if href.endswith("id=5"))
         p.goto(example+"&compare=invalid&sameMode=no&extra=ignore")
         assert selector.input_value()=="near" and not same.is_checked()
@@ -368,6 +374,10 @@ with sync_playwright() as pw:
         related.first.click()
         p.wait_for_url("**/route.html?id=4&sameMode=1")
         assert same.is_checked() and "extra" not in p.url
+        selector.select_option("both")
+        p.reload()
+        assert selector.input_value()=="both" and same.is_checked()
+        assert related.count()==1 and "477 m de pujada menys" in related.first.inner_text()
         selector.select_option("gain")
         related.first.click()
         p.wait_for_url("**/route.html?id=5&compare=gain&sameMode=1")
