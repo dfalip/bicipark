@@ -216,7 +216,13 @@
       Number.isFinite(point?.lat) && Number.isFinite(point?.lng))) return null;
     return [track.start, track.end].map(point => Math.round(haversineKm(base, point) * 1000));
   }
-  const inputs = [...ranges.flat(), radius, grade, speed, stops, limit, climb, departure, deadline];
+  const density = document.getElementById("routeDensity");
+  function gainPerKm(route) {
+    const gain = route.ascentM ?? route.elevationGainM;
+    if (!Number.isFinite(gain) || gain < 0 || !Number.isFinite(route.distanceKm) || route.distanceKm <= 0) return null;
+    return Math.round(10 * gain / route.distanceKm) / 10;
+  }
+  const inputs = [...ranges.flat(), density, radius, grade, speed, stops, limit, climb, departure, deadline];
   function availableMinutes() {
     if (!deadline.value) return Infinity;
     return ((deadline.valueAsNumber - departure.valueAsNumber) / 60000 + 1440) % 1440;
@@ -241,6 +247,7 @@
   const hasRange = () => inputs.some(input => input.value || input.validity.badInput);
 
   function rangeError() {
+    if (!density.validity.valid) return "Indica una pujada per km de zero o més amb un màxim d’un decimal.";
     if (!radius.validity.valid) return "Indica un radi en metres enters de zero o més.";
     if (!grade.validity.valid) return "Indica un pendent de zero o més amb un màxim d’un decimal.";
     if (!departure.validity.valid) return "Completa l’hora de sortida.";
@@ -443,7 +450,8 @@
         const metrics = document.createElement("small");
         metrics.textContent = [route.modeLabel,
           Number.isFinite(route.distanceKm) && route.distanceKm.toLocaleString("ca") + " km",
-          Number.isFinite(route.gain) && route.gain + " m+"].filter(Boolean).join(" · ");
+          Number.isFinite(route.gain) && route.gain + " m+",
+          Number.isFinite(route.density) && route.density.toLocaleString("ca") + " m+/km"].filter(Boolean).join(" · ");
         link.append(route.name, metrics);
         if (route.gaps) {
           const access = document.createElement("small");
@@ -591,10 +599,12 @@
         matchedPlaces: !baseMatch ? (route.pois || route.highlights?.map(h => h.title) || [])
           .filter(place => routeTerms.some(term => normalize(place).includes(term))) : [],
         ...route, minutes: estimate(route.distanceKm, route.ascentM ?? route.elevationGainM), gain: route.ascentM ?? route.elevationGainM,
+        density: gainPerKm(route),
         gaps: endpointGaps(s, route.id),
         page: izarpe ? "./route.html" : "./base-route.html"
       })).filter(route =>
         (els.only.value !== "profile" || (izarpe && window.IZARPE_PROFILES?.[route.id])) &&
+        (!density.value || (Number.isFinite(route.density) && route.density <= density.valueAsNumber)) &&
         (!radius.value || route.gaps?.every(m => m <= radius.valueAsNumber)) &&
         (!grade.value || (izarpe &&
           window.IZARPE_PROFILES?.[route.id]?.steepestKm?.netM / 10 <= grade.valueAsNumber)) &&
@@ -607,7 +617,7 @@
         within(route.distanceKm, ...ranges[0]) && within(route.gain, ...ranges[1])
       ).sort((a, b) => {
         const order = els.order.value;
-        const key = order === "flat" || order === "climb" ? "gain" : "distanceKm";
+        const key = order === "density" ? "density" : order === "flat" || order === "climb" ? "gain" : "distanceKm";
         const direction = order === "long" || order === "climb" ? -1 : 1;
         if (!Number.isFinite(a[key])) return Number.isFinite(b[key]) ? 1 : 0;
         if (!Number.isFinite(b[key])) return -1;

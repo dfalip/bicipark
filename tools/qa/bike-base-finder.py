@@ -46,6 +46,21 @@ with sync_playwright() as pw:
         p.click("#clearFiltersBtn")
         assert counts()==(12,18) and not p.input_value("#routeGrade")
         import re
+        p.select_option("#routeOrder","density")
+        ratios=[]
+        for group in p.locator(".bb-tracks").all():
+            values=[float(re.search(r"([0-9,]+) m\+/km",t)[1].replace(",","."))
+                    for t in group.locator("a small:first-of-type").all_text_contents() if " m+/km" in t]
+            assert values==sorted(values)
+            ratios.extend(values)
+        print("m+/km",len(ratios),sum(v<=10 for v in ratios))
+        assert len(ratios)>0
+        p.fill("#routeDensity","10")
+        assert counts()[1]==sum(v<=10 for v in ratios)
+        p.fill("#routeDensity","-1")
+        assert counts()==(0,0)
+        p.click("#clearFiltersBtn")
+        assert not p.input_value("#routeDensity")
         for order in ("long","flat","climb",""):
             p.select_option("#routeOrder",order)
             assert counts()==(12,18)

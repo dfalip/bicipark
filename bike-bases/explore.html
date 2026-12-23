@@ -122,10 +122,15 @@
             <option value="profile">Compara perfils GPX</option>
           </select>
         </label>
+        <label><span>Pujada acumulada màxima per km (m+/km)</span>
+          <input id="routeDensity" type="number" min="0" step="0.1" placeholder="Sense límit" aria-describedby="densityHelp">
+          <small id="densityHelp">Desnivell positiu dividit pels km de la fitxa, arrodonit a un decimal. No indica el pendent de les rampes.</small>
+        </label>
         <label><span>Ordre dins de cada base</span>
           <select id="routeOrder">
             <option value="">Més curtes primer</option>
             <option value="long">Més llargues primer</option>
+            <option value="density">Menys pujada per km</option>
             <option value="flat">Menys desnivell positiu</option>
             <option value="climb">Més desnivell positiu</option>
           </select>
