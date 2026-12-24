@@ -568,8 +568,15 @@
       .map(input => input.value);
   }
 
+  const modeTerms = new Map([
+    ["carretera", "road"], ["road", "road"], ["gravel", "gravel"],
+    ["btt", "mtb"], ["mtb", "mtb"]
+  ]);
+
   function applyFilters() {
     const terms = normalize(els.search.value).split(/\s+/).filter(Boolean);
+    const requestedModes = new Set(terms.map(term => modeTerms.get(term)).filter(Boolean));
+    const keywords = terms.filter(term => !modeTerms.has(term));
     const type = els.type.value;
     const mode = els.mode.value;
     const minimumScore = Number(els.score.value || 0);
@@ -590,7 +597,7 @@
         ].join(" ")
       );
 
-      const routeTerms = terms.filter(term => !haystack.includes(term));
+      const routeTerms = keywords.filter(term => !haystack.includes(term));
       const baseMatch = routeTerms.length === 0;
       const izarpe = s.id === "camping-izarpe";
       const routes = izarpe ? window.BICIPARK_IZARPE_ROUTES :
@@ -610,6 +617,7 @@
           window.IZARPE_PROFILES?.[route.id]?.steepestKm?.netM / 10 <= grade.valueAsNumber)) &&
         routeTerms.every(term => normalize(route.name).includes(term) ||
           route.matchedPlaces.some(place => normalize(place).includes(term))) &&
+        (!requestedModes.size || requestedModes.has(route.mode)) &&
         (!mode || route.mode === mode) &&
         (!(climb.valueAsNumber > 0) || route.minutes !== null) &&
         (!deadline.value || (route.minutes !== null && route.minutes <= availableMinutes())) &&
@@ -624,7 +632,7 @@
         return direction * (a[key] - b[key]) || a.distanceKm - b.distanceKm;
       });
       if (item.matches.length < Number(els.minimum.value)) return false;
-      if ((!baseMatch || els.only.value || hasRange()) && !item.matches.length) {
+      if ((requestedModes.size || !baseMatch || els.only.value || hasRange()) && !item.matches.length) {
         return false;
       }
 

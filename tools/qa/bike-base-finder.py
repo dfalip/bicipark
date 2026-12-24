@@ -24,6 +24,14 @@ with sync_playwright() as pw:
             return p.locator('.bb-result-card').count(),p.locator('.bb-tracks a:not(.bb-route-source)').count()
         print(w,counts(),p.evaluate("document.documentElement.scrollWidth"),p.inner_text('#routeSummary'))
         assert counts()==(12,18)
+        for query,n in [("BTT",5),("mtb",5),("carretera",7),("gravel",6),("Izarpe gravel BTT",6)]:
+            p.fill("#searchInput",query)
+            assert counts()[1]==n,(query,counts())
+        p.select_option("#modeFilter","mtb")
+        assert counts()==(1,3)
+        p.select_option("#modeFilter","road")
+        assert counts()==(0,0)
+        p.click("#clearFiltersBtn")
         assert p.locator(".bb-track-access").count()==9
         for radius,expected in [("127",0),("128",9),("10000",9),("-1",0)]:
             p.fill("#routeRadius",radius)
