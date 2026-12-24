@@ -69,6 +69,21 @@ with sync_playwright() as pw:
         assert counts()==(0,0)
         p.click("#clearFiltersBtn")
         assert not p.input_value("#routeDensity")
+        p.select_option("#routeOrder","time")
+        assert counts()==(0,0) and "Indica una velocitat" in p.inner_text("body")
+        p.fill("#rideSpeed","15")
+        for penalty in ("0","10"):
+            p.fill("#rideClimb",penalty)
+            for group in p.locator(".bb-tracks").all():
+                times=[int(h)*60+int(m) for h,m in re.findall(
+                    r"Temps estimat · (\d+) h (\d+) min",group.inner_text())]
+                assert len(times)>=2 and times==sorted(times),times
+            assert counts()[1]>0
+        p.reload()
+        p.locator(".bb-tracks").first.wait_for()
+        assert p.input_value("#routeOrder")=="time"
+        if p.is_visible("#rideSpeed"): p.click(".bb-time summary")
+        p.click("#clearFiltersBtn")
         for order in ("long","flat","climb",""):
             p.select_option("#routeOrder",order)
             assert counts()==(12,18)

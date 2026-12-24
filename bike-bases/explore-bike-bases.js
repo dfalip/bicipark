@@ -255,7 +255,7 @@
     if (deadline.value && !departure.value) return "Indica l’hora de sortida per calcular el temps disponible.";
     if (availableMinutes() === 0) return "Tria hores diferents per a la sortida i l’arribada.";
     if (!climb.validity.valid) return "El marge de pujada ha de ser zero o positiu.";
-    if (!speed.validity.valid || (!speed.value && (departure.value || stops.value || limit.value || climb.valueAsNumber > 0))) {
+    if (!speed.validity.valid || (!speed.value && (els.order.value === "time" || departure.value || stops.value || limit.value || climb.valueAsNumber > 0))) {
       return "Indica una velocitat mitjana d’almenys 0,1 km/h.";
     }
     if (!stops.validity.valid || !limit.validity.valid || stops.valueAsNumber >= limit.valueAsNumber) {
@@ -625,7 +625,8 @@
         within(route.distanceKm, ...ranges[0]) && within(route.gain, ...ranges[1])
       ).sort((a, b) => {
         const order = els.order.value;
-        const key = order === "density" ? "density" : order === "flat" || order === "climb" ? "gain" : "distanceKm";
+        const key = order === "time" ? "minutes" :
+          order === "density" ? "density" : order === "flat" || order === "climb" ? "gain" : "distanceKm";
         const direction = order === "long" || order === "climb" ? -1 : 1;
         if (!Number.isFinite(a[key])) return Number.isFinite(b[key]) ? 1 : 0;
         if (!Number.isFinite(b[key])) return -1;
@@ -824,6 +825,9 @@
     els.sort
   ];
   const planner = document.querySelector(".bb-time");
+  els.order.addEventListener("change", () => {
+    if (els.order.value === "time") planner.open = true;
+  });
 
   // Keep each search on its own history entry. Never persist the user's position.
   function rememberSearch() {
