@@ -120,7 +120,9 @@ with sync_playwright() as pw:
         p.fill("#rideStart","21:00")
         p.fill("#rideDeadline","03:20")
         assert "03:20 (l’endemà)" in total.inner_text() and "Marge del conjunt: 0 min" in total.inner_text()
+        assert "Marge estimat de la ruta · 182 min" in p.inner_text(".bb-tracks")
         p.fill("#rideLimit","360")
+        assert "Marge estimat de la ruta · 162 min" in p.inner_text(".bb-tracks")
         assert "El conjunt supera el límit en 20 min" in total.inner_text()
         p.fill("#routeMinKm","45")
         assert "00:18 (l’endemà)" in total.inner_text() and "Marge del conjunt: 162 min" in total.inner_text()
@@ -128,6 +130,8 @@ with sync_playwright() as pw:
         with p.expect_download() as event:
             save.click()
         plan=event.value.path().read_text(encoding="utf-8")
+        assert "Arribada límit 03:20 (l’endemà)" in plan and "Durada màxima 360 min" in plan
+        assert "Marge estimat de la ruta · 162 min" in plan
         assert "00:18 (l’endemà)" in plan and "198 min" in plan
         assert plan.count("?id=")==1 and "47 km" in plan and "43 km" not in plan
         for field in ("rideLimit","rideDeadline","rideStart"):

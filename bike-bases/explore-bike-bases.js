@@ -227,6 +227,9 @@
     if (!deadline.value) return Infinity;
     return ((deadline.valueAsNumber - departure.valueAsNumber) / 60000 + 1440) % 1440;
   }
+  function timeBudget() {
+    return Math.min(availableMinutes(), limit.value ? limit.valueAsNumber : Infinity);
+  }
   function arrival(minutes) {
     if (!departure.value || minutes === null) return "";
     const total = departure.valueAsNumber / 60000 + minutes;
@@ -391,6 +394,9 @@
         if (services.length) lines.push("Serveis de la base segons la fitxa · " + services.join(", "));
         if (speed.value) lines.push([
           departure.value && "Sortida " + departure.value,
+          deadline.value && "Arribada límit " + deadline.value +
+            (deadline.valueAsNumber < departure.valueAsNumber ? " (l’endemà)" : ""),
+          limit.value && "Durada màxima " + limit.value + " min",
           speed.value + " km/h", (stops.value || 0) + " min de pausa per ruta",
           (climb.value || 0) + " min extra per 100 m de pujada"
         ].filter(Boolean).join(" · "));
@@ -418,7 +424,7 @@
             : " · Temps total incomplet";
           if (Number.isSafeInteger(minutes)) {
             if (departure.value) duration += " · Si les fas seguides · " + arrival(minutes);
-            const budget = Math.min(availableMinutes(), limit.value ? limit.valueAsNumber : Infinity);
+            const budget = timeBudget();
             if (Number.isFinite(budget)) {
               const margin = budget - minutes;
               duration += margin < 0
@@ -460,11 +466,14 @@
             route.gaps[0] + " m · Final GPX " + route.gaps[1] + " m";
           link.append(access);
         }
+        const marginText = route.minutes !== null && Number.isFinite(timeBudget()) &&
+          "Marge estimat de la ruta · " + (timeBudget() - route.minutes) + " min";
         if (route.duration || route.minutes !== null) {
           const time = document.createElement("small");
           const minutes = route.minutes;
           time.textContent = [
             arrival(minutes),
+            marginText,
             minutes !== null && "Temps estimat · " + Math.floor(minutes / 60) + " h " + minutes % 60 + " min",
             climb.valueAsNumber > 0 && "Pujada inclosa · +" +
               (route.gain * climb.valueAsNumber / 100).toLocaleString("ca", {maximumFractionDigits: 2}) + " min",
@@ -541,7 +550,7 @@
         rides.set(route.id, [
           route.name, metrics.textContent, link.querySelector(".bb-track-access")?.textContent,
           Number.isFinite(route.minutes) && "Temps estimat · " + route.minutes + " min",
-          link.href, source && "Font · " + source.href
+          marginText, link.href, source && "Font · " + source.href
         ].filter(Boolean));
         const label = document.createElement("label");
         label.className = "bb-plan";
