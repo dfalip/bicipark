@@ -319,6 +319,18 @@ with sync_playwright() as pw:
             assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
         p.select_option('#routeOnly','profile')
         assert counts()==(1,9)
+        p.select_option("#routeOrder","grade")
+        slopes=p.locator(".bb-steepest").all_text_contents()
+        gains=[int(re.search(r"[+](\d+) m",s)[1]) for s in slopes]
+        assert gains==[51,64,72,82,96,116,134,134,174],gains
+        box=p.locator(".bb-plan input").first
+        box.check()
+        with p.expect_download() as download:
+            p.get_by_role("button",name="Descarrega el pla (.txt)").click()
+        saved=download.value.path().read_text(encoding="utf-8")
+        assert slopes[0] in saved and slopes[-1] not in saved
+        box.uncheck()
+        p.select_option("#routeOrder","")
         access=p.locator(".bb-track-access").all_text_contents()
         assert len(access)==9 and all(re.search(r"Inici GPX \d+ m · Final GPX \d+ m",a) for a in access)
         print([a.split("Inici GPX ")[1] for a in access])

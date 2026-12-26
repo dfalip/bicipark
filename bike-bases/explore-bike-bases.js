@@ -522,7 +522,7 @@
           svg.setAttribute("viewBox", "0 0 300 52");
           svg.setAttribute("preserveAspectRatio", "none");
           svg.setAttribute("aria-hidden", "true");
-          const compare = els.only.value === "profile" || Boolean(grade.value);
+          const compare = els.only.value === "profile" || Boolean(grade.value) || els.order.value === "grade";
           const points = compare ? profile.common : profile.line;
           const end = points.split(" ").pop().split(",")[0];
           if (compare) {
@@ -596,6 +596,7 @@
         }
         rides.set(route.id, [
           route.name, metrics.textContent, link.querySelector(".bb-track-access")?.textContent,
+          link.querySelector(".bb-steepest")?.textContent,
           Number.isFinite(route.minutes) && "Temps estimat · " + route.minutes + " min",
           highlights.length && "Llocs destacats de la fitxa · " + highlights.join(" · "),
           marginText, link.href, source && "Font · " + source.href,
@@ -665,6 +666,7 @@
           .filter(place => routeTerms.some(term => normalize(place).includes(term))) : [],
         ...route, minutes: estimate(route.distanceKm, route.ascentM ?? route.elevationGainM), gain: route.ascentM ?? route.elevationGainM,
         density: gainPerKm(route),
+        peakKmGain: izarpe ? window.IZARPE_PROFILES?.[route.id]?.steepestKm?.netM : null,
         gaps: endpointGaps(s, route.id),
         page: izarpe ? "./route.html" : "./base-route.html"
       })).filter(route =>
@@ -676,7 +678,7 @@
         (!density.value || (Number.isFinite(route.density) && route.density <= density.valueAsNumber)) &&
         (!radius.value || route.gaps?.every(m => m <= radius.valueAsNumber)) &&
         (!grade.value || (izarpe &&
-          window.IZARPE_PROFILES?.[route.id]?.steepestKm?.netM / 10 <= grade.valueAsNumber)) &&
+          route.peakKmGain / 10 <= grade.valueAsNumber)) &&
         routeTerms.every(term => normalize(route.name).includes(term) ||
           route.matchedPlaces.some(place => normalize(place).includes(term))) &&
         (!requestedModes.size || requestedModes.has(route.mode)) &&
@@ -687,7 +689,7 @@
         within(route.distanceKm, ...ranges[0]) && within(route.gain, ...ranges[1])
       ).sort((a, b) => {
         const order = els.order.value;
-        const key = order === "time" ? "minutes" :
+        const key = order === "grade" ? "peakKmGain" : order === "time" ? "minutes" :
           order === "density" ? "density" : order === "flat" || order === "climb" ? "gain" : "distanceKm";
         const direction = order === "long" || order === "climb" ? -1 : 1;
         if (!Number.isFinite(a[key])) return Number.isFinite(b[key]) ? 1 : 0;
