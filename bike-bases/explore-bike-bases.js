@@ -9,6 +9,7 @@
     order: document.getElementById("routeOrder"),
     minimum: document.getElementById("minMatches"),
     place: document.getElementById("routePlace"),
+    secondPlace: document.getElementById("routeSecondPlace"),
     only: document.getElementById("routeOnly"),
     search: document.getElementById("searchInput"),
     type: document.getElementById("typeFilter"),
@@ -642,6 +643,7 @@
         page: izarpe ? "./route.html" : "./base-route.html"
       })).filter(route =>
         (!els.place.value || routePlaces(route).includes(els.place.value)) &&
+        (!els.secondPlace.value || routePlaces(route).includes(els.secondPlace.value)) &&
         (els.only.value !== "profile" || (izarpe && window.IZARPE_PROFILES?.[route.id])) &&
         (!density.value || (Number.isFinite(route.density) && route.density <= density.valueAsNumber)) &&
         (!radius.value || route.gaps?.every(m => m <= radius.valueAsNumber)) &&
@@ -744,6 +746,7 @@
     els.order.value = "";
     els.minimum.value = "";
     els.place.value = "";
+    updateSecondPlace();
     els.only.value = "";
     els.search.value = "";
     els.type.value = "";
@@ -850,7 +853,7 @@
   }
 
   const fields = [
-    ...inputs, els.order, els.only, els.place, els.minimum,
+    ...inputs, els.order, els.only, els.place, els.secondPlace, els.minimum,
     els.search,
     els.type,
     els.mode,
@@ -883,6 +886,20 @@
     els.place.add(new Option(place, place));
   }
 
+  function updateSecondPlace() {
+    const first = els.place.value;
+    const choices = new Set(catalogueRoutes.map(routePlaces)
+      .filter(names => names.includes(first)).flat());
+    choices.delete(first);
+    els.secondPlace.disabled = !choices.size;
+    const prompt = !first ? "Tria primer un lloc" : choices.size ? "Opcional" : "Cap altre lloc";
+    els.secondPlace.replaceChildren(new Option(prompt, ""));
+    for (const name of [...choices].sort((a, b) => a.localeCompare(b, "ca"))) {
+      els.secondPlace.add(new Option(name, name));
+    }
+  }
+  els.place.addEventListener("input", updateSecondPlace);
+
   const saved = history.state?.bikeSearch;
   if (saved?.values && Array.isArray(saved.services)) {
     for (const field of fields) {
@@ -890,6 +907,7 @@
       if (typeof value !== "string") continue;
       if (field.options && !Array.from(field.options).some(o => o.value === value)) continue;
       field.value = value;
+      if (field === els.place) updateSecondPlace();
     }
     for (const box of els.serviceFilters) box.checked = saved.services.includes(box.value);
     for (const [id, ids] of saved.plans || []) plans.set(id, new Set(ids));

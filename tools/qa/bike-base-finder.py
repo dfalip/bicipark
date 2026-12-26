@@ -32,13 +32,19 @@ with sync_playwright() as pw:
         print("distinct place labels",len(options))
         p.select_option("#routePlace","Pont de Martís")
         assert counts()==(1,2),counts()
+        p.select_option("#routeSecondPlace","Briolf")
+        assert counts()==(1,1)
         p.reload()
         p.locator(".bb-tracks").first.wait_for()
-        assert counts()==(1,2) and p.input_value("#routePlace")=="Pont de Martís"
+        assert counts()==(1,1) and p.input_value("#routePlace")=="Pont de Martís"
+        assert p.input_value("#routeSecondPlace")=="Briolf"
+        p.select_option("#routePlace","Briolf")
+        assert not p.input_value("#routeSecondPlace")
         p.fill("#searchInput","Izarpe")
         assert counts()==(0,0)
         p.click("#clearFiltersBtn")
         assert counts()==(12,18) and not p.input_value("#routePlace")
+        assert p.is_disabled("#routeSecondPlace")
         for query,n in [("BTT",5),("mtb",5),("carretera",7),("gravel",6),("Izarpe gravel BTT",6)]:
             p.fill("#searchInput",query)
             assert counts()[1]==n,(query,counts())
