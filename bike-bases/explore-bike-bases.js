@@ -8,6 +8,7 @@
     gain: document.getElementById("routeGain"),
     order: document.getElementById("routeOrder"),
     minimum: document.getElementById("minMatches"),
+    place: document.getElementById("routePlace"),
     only: document.getElementById("routeOnly"),
     search: document.getElementById("searchInput"),
     type: document.getElementById("typeFilter"),
@@ -375,7 +376,7 @@
       if (!item.matches.length) return;
       const details = document.createElement("details");
       details.className = "bb-tracks";
-      details.open = Boolean(els.order.value || els.minimum.value || els.search.value || els.only.value || hasRange());
+      details.open = Boolean(els.order.value || els.minimum.value || els.search.value || els.place.value || els.only.value || hasRange());
       const summary = document.createElement("summary");
       summary.textContent = "Veure recorreguts (" + item.matches.length + ")";
       details.append(summary);
@@ -640,6 +641,7 @@
         gaps: endpointGaps(s, route.id),
         page: izarpe ? "./route.html" : "./base-route.html"
       })).filter(route =>
+        (!els.place.value || routePlaces(route).includes(els.place.value)) &&
         (els.only.value !== "profile" || (izarpe && window.IZARPE_PROFILES?.[route.id])) &&
         (!density.value || (Number.isFinite(route.density) && route.density <= density.valueAsNumber)) &&
         (!radius.value || route.gaps?.every(m => m <= radius.valueAsNumber)) &&
@@ -663,7 +665,7 @@
         return direction * (a[key] - b[key]) || a.distanceKm - b.distanceKm;
       });
       if (item.matches.length < Number(els.minimum.value)) return false;
-      if ((requestedModes.size || !baseMatch || els.only.value || hasRange()) && !item.matches.length) {
+      if ((requestedModes.size || !baseMatch || els.place.value || els.only.value || hasRange()) && !item.matches.length) {
         return false;
       }
 
@@ -741,6 +743,7 @@
     inputs.forEach(input => { input.value = ""; });
     els.order.value = "";
     els.minimum.value = "";
+    els.place.value = "";
     els.only.value = "";
     els.search.value = "";
     els.type.value = "";
@@ -847,7 +850,7 @@
   }
 
   const fields = [
-    ...inputs, els.order, els.only, els.minimum,
+    ...inputs, els.order, els.only, els.place, els.minimum,
     els.search,
     els.type,
     els.mode,
@@ -869,6 +872,15 @@
     } catch {
       // Some browsers limit history updates. Filtering still works.
     }
+  }
+
+  const catalogueRoutes = [
+    ...(window.BICIPARK_IZARPE_ROUTES || []),
+    ...Object.values(window.BICIPARK_BASE_ROUTES || {}).flatMap(base => base.routes || [])
+  ];
+  const places = new Set(catalogueRoutes.flatMap(routePlaces));
+  for (const place of [...places].sort((a, b) => a.localeCompare(b, "ca"))) {
+    els.place.add(new Option(place, place));
   }
 
   const saved = history.state?.bikeSearch;

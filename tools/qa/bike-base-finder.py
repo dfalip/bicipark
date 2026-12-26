@@ -27,6 +27,18 @@ with sync_playwright() as pw:
         panels=p.locator(".bb-places")
         assert panels.count()==18
         print("catalogue place mentions",panels.locator("li").count())
+        options=p.locator("#routePlace option").all_text_contents()[1:]
+        assert set(options)==set(panels.locator("li").all_text_contents()) and len(options)==len(set(options))
+        print("distinct place labels",len(options))
+        p.select_option("#routePlace","Pont de Martís")
+        assert counts()==(1,2),counts()
+        p.reload()
+        p.locator(".bb-tracks").first.wait_for()
+        assert counts()==(1,2) and p.input_value("#routePlace")=="Pont de Martís"
+        p.fill("#searchInput","Izarpe")
+        assert counts()==(0,0)
+        p.click("#clearFiltersBtn")
+        assert counts()==(12,18) and not p.input_value("#routePlace")
         for query,n in [("BTT",5),("mtb",5),("carretera",7),("gravel",6),("Izarpe gravel BTT",6)]:
             p.fill("#searchInput",query)
             assert counts()[1]==n,(query,counts())
