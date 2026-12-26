@@ -309,6 +309,19 @@
     return source;
   }
 
+  function trackLink(route) {
+    const match = /^https:\/\/(?:ca|es)\.wikiloc\.com\/rut[ae]s-[a-z-]+\/[a-z0-9-]+-(\d+)$/.exec(route.trackUrl);
+    if (!match || match[1] !== route.wikilocId || !route.trackAuthor) return null;
+    const link = document.createElement("a");
+    link.className = "bb-route-source bb-wikiloc";
+    link.href = route.trackUrl;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Traçat a Wikiloc · " + route.trackAuthor + " ↗";
+    link.setAttribute("aria-label", link.textContent + " · " + route.name + " (pestanya nova)");
+    return link;
+  }
+
   const plans = new Map();
   function renderList() {
     els.count.textContent = String(state.filtered.length);
@@ -553,6 +566,8 @@
         details.append(link);
         const source = sourceLink(route);
         if (source) details.append(source);
+        const track = trackLink(route);
+        if (track) details.append(track);
         const highlights = routePlaces(route);
         if (highlights.length) {
           const panel = document.createElement("details");
@@ -573,7 +588,8 @@
           route.name, metrics.textContent, link.querySelector(".bb-track-access")?.textContent,
           Number.isFinite(route.minutes) && "Temps estimat · " + route.minutes + " min",
           highlights.length && "Llocs destacats de la fitxa · " + highlights.join(" · "),
-          marginText, link.href, source && "Font · " + source.href
+          marginText, link.href, source && "Font · " + source.href,
+          track && "Traçat a Wikiloc · " + route.trackAuthor + " · " + track.href
         ].filter(Boolean));
         const label = document.createElement("label");
         label.className = "bb-plan";

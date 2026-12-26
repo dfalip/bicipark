@@ -333,13 +333,18 @@ with sync_playwright() as pw:
         p.select_option('#routeOnly','yes')
         links=p.locator('.bb-tracks a:not(.bb-route-source)').evaluate_all("links=>links.map(a=>[a.href,a.firstChild.textContent])")
         assert len(links)==18
-        sources=p.locator(".bb-route-source").evaluate_all("""nodes=>nodes.map(a=>({
+        sources=p.locator(".bb-route-source:not(.bb-wikiloc)").evaluate_all("""nodes=>nodes.map(a=>({
             url:a.href, safe:a.protocol==='https:' && a.target==='_blank' &&
             a.relList.contains('noreferrer') && a.relList.contains('noopener') &&
             a.getAttribute('aria-label').includes(a.previousElementSibling.firstChild.textContent)
         }))""")
         assert len(sources)==18 and all(s["safe"] for s in sources)
         assert len({s["url"] for s in sources})==16
+        tracks=p.locator(".bb-wikiloc")
+        assert tracks.count()==9,tracks.all_text_contents()
+        assert tracks.evaluate_all(r"""nodes=>nodes.every(a=>a.target==="_blank" &&
+            a.relList.contains("noreferrer") && a.relList.contains("noopener") &&
+            /^https:\/\/(ca|es)\.wikiloc\.com\//.test(a.href))""")
         assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
         notes=0
         both_counts=[]
