@@ -309,9 +309,19 @@
     return source;
   }
 
-  function trackLink(route) {
+  function trackKind(route) {
     const match = /^https:\/\/(?:ca|es)\.wikiloc\.com\/rut[ae]s-[a-z-]+\/[a-z0-9-]+-(\d+)$/.exec(route.trackUrl);
     if (!match || match[1] !== route.wikilocId || !route.trackAuthor) return null;
+    let origin;
+    try { origin = new URL(route.sourceUrl).origin; } catch { return "wikiloc"; }
+    if ((origin === "https://turisme.plaestany.cat" && route.trackAuthor === "TURISME PLA DE L'ESTANY") ||
+        (origin === "https://visitroses.cat" && route.trackAuthor === "VISIT ROSES")) return "tourism";
+    if (origin === "https://www.hotelcarlemanygirona.com") return "hotel";
+    return "wikiloc";
+  }
+
+  function trackLink(route) {
+    if (!trackKind(route)) return null;
     const link = document.createElement("a");
     link.className = "bb-route-source bb-wikiloc";
     link.href = route.trackUrl;
@@ -660,6 +670,8 @@
       })).filter(route =>
         (!els.place.value || routePlaces(route).includes(els.place.value)) &&
         (!els.secondPlace.value || routePlaces(route).includes(els.secondPlace.value)) &&
+        (els.only.value !== "wikiloc" || trackKind(route)) &&
+        (!["tourism", "hotel"].includes(els.only.value) || trackKind(route) === els.only.value) &&
         (els.only.value !== "profile" || (izarpe && window.IZARPE_PROFILES?.[route.id])) &&
         (!density.value || (Number.isFinite(route.density) && route.density <= density.valueAsNumber)) &&
         (!radius.value || route.gaps?.every(m => m <= radius.valueAsNumber)) &&

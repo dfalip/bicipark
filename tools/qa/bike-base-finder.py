@@ -312,6 +312,11 @@ with sync_playwright() as pw:
         assert counts()==(4,18)
         assert p.locator(".bb-tracks svg:visible").count()==9
         assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        for kind,expected in [("wikiloc",(3,9)),("tourism",(2,6)),("hotel",(1,3))]:
+            p.select_option("#routeOnly",kind)
+            assert counts()==expected,counts()
+            assert p.locator(".bb-wikiloc:visible").count()==expected[1]
+            assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
         p.select_option('#routeOnly','profile')
         assert counts()==(1,9)
         access=p.locator(".bb-track-access").all_text_contents()
