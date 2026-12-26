@@ -519,3 +519,4 @@ body {
 .bb-plan { display:flex; align-items:center; gap:8px; padding:10px 12px; cursor:pointer; }
 .bb-plan input { width:20px; height:20px; accent-color:#125646; }
 .bb-plan-total ~ button { margin:8px 12px; padding:10px; cursor:pointer; }
+.bb-places ul { margin: 0 12px 12px; padding-left: 20px; overflow-wrap: anywhere; line-height: 1.5; }

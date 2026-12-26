@@ -24,6 +24,9 @@ with sync_playwright() as pw:
             return p.locator('.bb-result-card').count(),p.locator('.bb-tracks a:not(.bb-route-source)').count()
         print(w,counts(),p.evaluate("document.documentElement.scrollWidth"),p.inner_text('#routeSummary'))
         assert counts()==(12,18)
+        panels=p.locator(".bb-places")
+        assert panels.count()==18
+        print("catalogue place mentions",panels.locator("li").count())
         for query,n in [("BTT",5),("mtb",5),("carretera",7),("gravel",6),("Izarpe gravel BTT",6)]:
             p.fill("#searchInput",query)
             assert counts()[1]==n,(query,counts())
@@ -133,6 +136,7 @@ with sync_playwright() as pw:
         assert "Arribada límit 03:20 (l’endemà)" in plan and "Durada màxima 360 min" in plan
         assert "Marge estimat de la ruta · 162 min" in plan
         assert "00:18 (l’endemà)" in plan and "198 min" in plan
+        assert plan.count("Llocs destacats de la fitxa · ")==1
         assert plan.count("?id=")==1 and "47 km" in plan and "43 km" not in plan
         for field in ("rideLimit","rideDeadline","rideStart"):
             p.fill("#"+field,"")
@@ -264,6 +268,9 @@ with sync_playwright() as pw:
         assert counts()==(1,3) and 'Pont de Martís' in p.inner_text('.bb-tracks')
         p.fill('#searchInput','  Ihaben   IZARPE basaburua  ')
         assert counts()==(1,1) and 'Ihaben / Cia' in p.inner_text('.bb-tracks')
+        p.click(".bb-places summary")
+        assert "Ultzama" in p.inner_text(".bb-places ul")
+        assert p.evaluate("document.documentElement.scrollWidth")<=w
         p.fill('#searchInput','pelegri briolf banyoles serinya volta')
         assert counts()==(0,0)
         p.fill('#searchInput','irurtzun')

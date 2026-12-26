@@ -286,6 +286,10 @@
     ["https://www.hotelcarlemanygirona.com", "Recomanacions de l’Hotel Carlemany"]
   ]);
 
+  function routePlaces(route) {
+    return route.pois || route.highlights?.map(h => h.title) || [];
+  }
+
   function sourceLink(route) {
     const raw = route.sourceUrl || route.officialUrl;
     if (!raw) return null;
@@ -547,9 +551,26 @@
         details.append(link);
         const source = sourceLink(route);
         if (source) details.append(source);
+        const highlights = routePlaces(route);
+        if (highlights.length) {
+          const panel = document.createElement("details");
+          panel.className = "bb-places";
+          const toggle = document.createElement("summary");
+          toggle.textContent = "Llocs destacats de la fitxa (" + highlights.length + ")";
+          toggle.setAttribute("aria-label", toggle.textContent + " · " + route.name);
+          const list = document.createElement("ul");
+          for (const place of highlights) {
+            const row = document.createElement("li");
+            row.textContent = place;
+            list.append(row);
+          }
+          panel.append(toggle, list);
+          details.append(panel);
+        }
         rides.set(route.id, [
           route.name, metrics.textContent, link.querySelector(".bb-track-access")?.textContent,
           Number.isFinite(route.minutes) && "Temps estimat · " + route.minutes + " min",
+          highlights.length && "Llocs destacats de la fitxa · " + highlights.join(" · "),
           marginText, link.href, source && "Font · " + source.href
         ].filter(Boolean));
         const label = document.createElement("label");
@@ -612,7 +633,7 @@
       const routes = izarpe ? window.BICIPARK_IZARPE_ROUTES :
         window.BICIPARK_BASE_ROUTES?.[s.id]?.routes;
       item.matches = (routes || []).map(route => ({
-        matchedPlaces: !baseMatch ? (route.pois || route.highlights?.map(h => h.title) || [])
+        matchedPlaces: !baseMatch ? routePlaces(route)
           .filter(place => routeTerms.some(term => normalize(place).includes(term))) : [],
         ...route, minutes: estimate(route.distanceKm, route.ascentM ?? route.elevationGainM), gain: route.ascentM ?? route.elevationGainM,
         density: gainPerKm(route),
