@@ -2,6 +2,15 @@
   "use strict";
 
   const els = {
+    minKm: document.getElementById("routeMinKm"),
+    minGain: document.getElementById("routeMinGain"),
+    km: document.getElementById("routeKm"),
+    gain: document.getElementById("routeGain"),
+    order: document.getElementById("routeOrder"),
+    minimum: document.getElementById("minMatches"),
+    place: document.getElementById("routePlace"),
+    secondPlace: document.getElementById("routeSecondPlace"),
+    only: document.getElementById("routeOnly"),
     search: document.getElementById("searchInput"),
     type: document.getElementById("typeFilter"),
     mode: document.getElementById("modeFilter"),
@@ -45,6 +54,7 @@
     return String(value || "")
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[’‘]/g, "'")
       .toLowerCase()
       .trim();
   }
@@ -162,29 +172,174 @@
     }
   }
 
-  function serviceBadges(item) {
+  function serviceLabels(item) {
     const labels = {
       bikeStorage: "🔒 Guarda-bicis",
       repair: "🔧 Taller",
       bikeWash: "🚿 Rentat",
-      rental: "🚲 Lloguer"
+      rental: "🚲 Lloguer",
+      ebikeRental: "Lloguer d’e-bike",
+      ebikeCharging: "Càrrega d’e-bike",
+      tourGuide: "Guiatge",
+      earlyBreakfast: "Esmorzar d’hora",
+      freshWater: "Aigua fresca",
+      restaurant: "Restaurant",
+      supermarket: "Supermercat",
+      pool: "Piscina",
+      cyclingArea: "Zona ciclista",
+      sportMassage: "Massatge esportiu"
     };
 
     return Object.entries(labels)
       .filter(([key]) =>
         item.detail.services &&
-        item.detail.services[key]
+        item.detail.services[key] === true
       )
-      .map(([, label]) =>
+      .map(([, label]) => label);
+  }
+
+  function serviceBadges(item) {
+    return serviceLabels(item).map(label =>
         '<span>' + label + '</span>'
       )
       .join("");
   }
 
+  const ranges = [[els.minKm, els.km], [els.minGain, els.gain]];
+  const [speed, stops, limit] = ["rideSpeed", "rideStops", "rideLimit"].map(id => document.getElementById(id));
+  const climb = document.getElementById("rideClimb");
+  const departure = document.getElementById("rideStart");
+  const deadline = document.getElementById("rideDeadline");
+  const grade = document.getElementById("routeGrade");
+  const radius = document.getElementById("routeRadius");
+  function endpointGaps(base, id) {
+    const track = base.id === "camping-izarpe" && window.IZARPE_PROFILES?.[id];
+    if (!track || ![base, track.start, track.end].every(point =>
+      Number.isFinite(point?.lat) && Number.isFinite(point?.lng))) return null;
+    return [track.start, track.end].map(point => Math.round(haversineKm(base, point) * 1000));
+  }
+  const density = document.getElementById("routeDensity");
+  function gainPerKm(route) {
+    const gain = route.ascentM ?? route.elevationGainM;
+    if (!Number.isFinite(gain) || gain < 0 || !Number.isFinite(route.distanceKm) || route.distanceKm <= 0) return null;
+    return Math.round(10 * gain / route.distanceKm) / 10;
+  }
+  const inputs = [...ranges.flat(), density, radius, grade, speed, stops, limit, climb, departure, deadline];
+  function availableMinutes() {
+    if (!deadline.value) return Infinity;
+    return ((deadline.valueAsNumber - departure.valueAsNumber) / 60000 + 1440) % 1440;
+  }
+  function timeBudget() {
+    return Math.min(availableMinutes(), limit.value ? limit.valueAsNumber : Infinity);
+  }
+  function arrival(minutes) {
+    if (!departure.value || minutes === null) return "";
+    const total = departure.valueAsNumber / 60000 + minutes;
+    const days = Math.floor(total / 1440);
+    const two = n => String(n).padStart(2, "0");
+    const suffix = days === 0 ? "" : days === 1 ? " (l’endemà)" : " (+" + days + " dies)";
+    return "Arribada estimada · " + two(Math.floor(total / 60) % 24) + ":" + two(total % 60) + suffix;
+  }
+  function estimate(km, gain) {
+    if (!speed.value || !Number.isFinite(km)) return null;
+    let extra = 0;
+    if (climb.valueAsNumber > 0) {
+      if (!Number.isFinite(gain)) return null;
+      extra = gain * climb.valueAsNumber / 100;
+    }
+    return Math.ceil(km * 60 / speed.valueAsNumber + extra) + Number(stops.value);
+  }
+  const hasRange = () => inputs.some(input => input.value || input.validity.badInput);
+
+  function rangeError() {
+    if (!density.validity.valid) return "Indica una pujada per km de zero o més amb un màxim d’un decimal.";
+    if (!radius.validity.valid) return "Indica un radi en metres enters de zero o més.";
+    if (!grade.validity.valid) return "Indica un pendent de zero o més amb un màxim d’un decimal.";
+    if (!departure.validity.valid) return "Completa l’hora de sortida.";
+    if (!deadline.validity.valid) return "Completa l’hora límit d’arribada.";
+    if (deadline.value && !departure.value) return "Indica l’hora de sortida per calcular el temps disponible.";
+    if (availableMinutes() === 0) return "Tria hores diferents per a la sortida i l’arribada.";
+    if (!climb.validity.valid) return "El marge de pujada ha de ser zero o positiu.";
+    if (!speed.validity.valid || (!speed.value && (els.order.value === "time" || departure.value || stops.value || limit.value || climb.valueAsNumber > 0))) {
+      return "Indica una velocitat mitjana d’almenys 0,1 km/h.";
+    }
+    if (!stops.validity.valid || !limit.validity.valid || stops.valueAsNumber >= limit.valueAsNumber) {
+      return "Indica minuts enters i deixa temps per pedalar després de les pauses.";
+    }
+    if (ranges.flat().some(input => !input.validity.valid)) {
+      return "Introdueix valors numèrics iguals o superiors a zero.";
+    }
+    if (ranges.some(([low, high]) => low.valueAsNumber > high.valueAsNumber)) {
+      return "El mínim no pot superar el màxim. Revisa la distància i el desnivell.";
+    }
+    return "";
+  }
+
+  function within(value, low, high) {
+    if (!low.value && !high.value) return true;
+    return Number.isFinite(value) && (!low.value || value >= low.valueAsNumber) &&
+      (!high.value || value <= high.valueAsNumber);
+  }
+
+  const publishers = new Map([
+    ["https://turisme.plaestany.cat", "Turisme del Pla de l’Estany"],
+    ["https://visitroses.cat", "Visit Roses"],
+    ["https://www.campingsnavarra.com", "Campings Navarra"],
+    ["https://www.hotelcarlemanygirona.com", "Recomanacions de l’Hotel Carlemany"]
+  ]);
+
+  function routePlaces(route) {
+    return route.pois || route.highlights?.map(h => h.title) || [];
+  }
+
+  function sourceLink(route) {
+    const raw = route.sourceUrl || route.officialUrl;
+    if (!raw) return null;
+    let url;
+    try { url = new URL(raw); } catch { return null; }
+    const publisher = publishers.get(url.origin);
+    if (!publisher || url.protocol !== "https:" || url.username || url.password) return null;
+    const source = document.createElement("a");
+    source.className = "bb-route-source";
+    source.href = url.href;
+    source.target = "_blank";
+    source.rel = "noopener noreferrer";
+    source.textContent = publisher + " ↗";
+    source.setAttribute("aria-label", publisher + " · " + route.name + " (pestanya nova)");
+    return source;
+  }
+
+  function trackKind(route) {
+    const match = /^https:\/\/(?:ca|es)\.wikiloc\.com\/rut[ae]s-[a-z-]+\/[a-z0-9-]+-(\d+)$/.exec(route.trackUrl);
+    if (!match || match[1] !== route.wikilocId || !route.trackAuthor) return null;
+    let origin;
+    try { origin = new URL(route.sourceUrl).origin; } catch { return "wikiloc"; }
+    if ((origin === "https://turisme.plaestany.cat" && route.trackAuthor === "TURISME PLA DE L'ESTANY") ||
+        (origin === "https://visitroses.cat" && route.trackAuthor === "VISIT ROSES")) return "tourism";
+    if (origin === "https://www.hotelcarlemanygirona.com") return "hotel";
+    return "wikiloc";
+  }
+
+  function trackLink(route) {
+    if (!trackKind(route)) return null;
+    const link = document.createElement("a");
+    link.className = "bb-route-source bb-wikiloc";
+    link.href = route.trackUrl;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Traçat a Wikiloc · " + route.trackAuthor + " ↗";
+    link.setAttribute("aria-label", link.textContent + " · " + route.name + " (pestanya nova)");
+    return link;
+  }
+
+  const plans = new Map();
   function renderList() {
     els.count.textContent = String(state.filtered.length);
     els.empty.classList.toggle("hidden", state.filtered.length !== 0);
 
+    const total = state.filtered.reduce((sum, item) => sum + item.matches.length, 0);
+    document.getElementById("routeSummary").textContent =
+      rangeError() || total + " fitxes de ruta amb aquests filtres · Les rutes de l’entorn poden començar fora de la base.";
     els.list.innerHTML = state.filtered
       .map(item => {
         const s = item.summary;
@@ -217,7 +372,8 @@
             </div>
 
             <div class="bb-result-meta">
-              <span>🚲 ${Number(s.routesCount || 0)} rutes</span>
+              <span class="bb-match-count">${item.matches.length === 1 ? "1 fitxa coincident" : item.matches.length + " fitxes coincidents"}</span>
+              <span>🚲 ${Number(s.routesCount || 0)} rutes declarades</span>
               <span>${modes}</span>
               ${distance}
             </div>
@@ -239,6 +395,230 @@
         `;
       })
       .join("");
+
+    state.filtered.forEach((item, index) => {
+      if (!item.matches.length) return;
+      const details = document.createElement("details");
+      details.className = "bb-tracks";
+      details.open = Boolean(els.order.value || els.minimum.value || els.search.value || els.place.value || els.only.value || hasRange());
+      const summary = document.createElement("summary");
+      summary.textContent = "Veure recorreguts (" + item.matches.length + ")";
+      details.append(summary);
+      const id = item.summary.id;
+      if (!plans.has(id)) plans.set(id, new Set());
+      const selected = plans.get(id);
+      if (selected.size) details.open = true;
+      const total = document.createElement("output");
+      total.className = "bb-plan-total";
+      const reset = document.createElement("button");
+      reset.type = "button";
+      reset.textContent = "Buida la selecció";
+      const save = document.createElement("button");
+      save.type = "button";
+      save.textContent = "Descarrega el pla (.txt)";
+      const rides = new Map();
+      save.onclick = () => {
+        const lines = [item.summary.name, total.textContent];
+        const services = serviceLabels(item);
+        if (services.length) lines.push("Serveis de la base segons la fitxa · " + services.join(", "));
+        if (speed.value) lines.push([
+          departure.value && "Sortida " + departure.value,
+          deadline.value && "Arribada límit " + deadline.value +
+            (deadline.valueAsNumber < departure.valueAsNumber ? " (l’endemà)" : ""),
+          limit.value && "Durada màxima " + limit.value + " min",
+          speed.value + " km/h", (stops.value || 0) + " min de pausa per ruta",
+          (climb.value || 0) + " min extra per 100 m de pujada"
+        ].filter(Boolean).join(" · "));
+        for (const [key, ride] of rides) {
+          if (selected.has(key)) lines.push("", ...ride);
+        }
+        const file = document.createElement("a");
+        file.download = "bicipark-" + id + ".txt";
+        file.href = URL.createObjectURL(new Blob([lines.join("\n")], {type:"text/plain;charset=utf-8"}));
+        file.click();
+        setTimeout(() => URL.revokeObjectURL(file.href), 30000);
+      };
+      function updatePlan() {
+        const visible = item.matches.filter(r => selected.has(r.id));
+        const hidden = selected.size - visible.length;
+        const sum = (key, unit) => visible.every(r => Number.isFinite(r[key]))
+          ? visible.reduce((n, r) => n + r[key], 0).toLocaleString("ca", {maximumFractionDigits: 2}) + unit
+          : "Total incomplet (" + unit.trim() + ")";
+        let duration = "";
+        if (visible.length && speed.value) {
+          const minutes = visible.reduce((n, r) => n + (r.minutes ?? NaN), 0);
+          duration = Number.isSafeInteger(minutes)
+            ? " · Temps estimat total: " + Math.floor(minutes / 60) + " h " + minutes % 60 + " min" +
+              (Number(stops.value) ? " (parades per sortida incloses)" : "")
+            : " · Temps total incomplet";
+          if (Number.isSafeInteger(minutes)) {
+            if (departure.value) duration += " · Si les fas seguides · " + arrival(minutes);
+            const budget = timeBudget();
+            if (Number.isFinite(budget)) {
+              const margin = budget - minutes;
+              duration += margin < 0
+                ? " · El conjunt supera el límit en " + (-margin) + " min"
+                : " · Marge del conjunt: " + margin + " min";
+            }
+          }
+        }
+        total.textContent = selected.size
+          ? "Sortides visibles seleccionades · " + visible.length +
+            (visible.length ? " · " + sum("distanceKm", " km") + " · " + sum("gain", " m+") : "") +
+            duration + (hidden ? " · Fora del filtre i del total: " + hidden : "") + " · Sense trasllats"
+          : "Selecciona sortides per sumar distància i desnivell.";
+        save.hidden = !visible.length;
+        reset.hidden = !selected.size;
+      }
+      reset.onclick = () => {
+        selected.clear();
+        details.querySelectorAll(".bb-plan input").forEach(box => { box.checked = false; });
+        updatePlan();
+        rememberSearch();
+        summary.focus();
+      };
+      details.append(total, reset, save);
+      updatePlan();
+      for (const route of item.matches) {
+        const link = document.createElement("a");
+        link.href = route.page + "?id=" + encodeURIComponent(route.id);
+        const metrics = document.createElement("small");
+        metrics.textContent = [route.modeLabel,
+          Number.isFinite(route.distanceKm) && route.distanceKm.toLocaleString("ca") + " km",
+          Number.isFinite(route.gain) && route.gain + " m+",
+          Number.isFinite(route.density) && route.density.toLocaleString("ca") + " m+/km"].filter(Boolean).join(" · ");
+        link.append(route.name, metrics);
+        if (route.gaps) {
+          const access = document.createElement("small");
+          access.className = "bb-track-access";
+          access.textContent = "Des de la base en línia recta (aprox.) · Inici GPX " +
+            route.gaps[0] + " m · Final GPX " + route.gaps[1] + " m";
+          link.append(access);
+        }
+        const marginText = route.minutes !== null && Number.isFinite(timeBudget()) &&
+          "Marge estimat de la ruta · " + (timeBudget() - route.minutes) + " min";
+        if (route.duration || route.minutes !== null) {
+          const time = document.createElement("small");
+          const minutes = route.minutes;
+          time.textContent = [
+            arrival(minutes),
+            marginText,
+            minutes !== null && "Temps estimat · " + Math.floor(minutes / 60) + " h " + minutes % 60 + " min",
+            climb.valueAsNumber > 0 && "Pujada inclosa · +" +
+              (route.gain * climb.valueAsNumber / 100).toLocaleString("ca", {maximumFractionDigits: 2}) + " min",
+            route.duration && "Catàleg · " + route.duration
+          ].filter(Boolean).join(" / ");
+          link.append(time);
+        }
+        if (route.matchedPlaces.length) {
+          const places = document.createElement("small");
+          places.textContent = "Destacats · " + route.matchedPlaces.join(" · ");
+          link.append(places);
+        }
+        const profile = item.summary.id === "camping-izarpe" && window.IZARPE_PROFILES?.[route.id];
+        if (profile) {
+          const ns = "http://www.w3.org/2000/svg";
+          const svg = document.createElementNS(ns, "svg");
+          svg.setAttribute("viewBox", "0 0 300 52");
+          svg.setAttribute("preserveAspectRatio", "none");
+          svg.setAttribute("aria-hidden", "true");
+          const compare = els.only.value === "profile" || Boolean(grade.value) || els.order.value === "grade";
+          const points = compare ? profile.common : profile.line;
+          const end = points.split(" ").pop().split(",")[0];
+          if (compare) {
+            svg.classList.add("bb-common-scale");
+            for (const x of [0, 75, 150, 225, 300]) {
+              const grid = document.createElementNS(ns, "path");
+              grid.setAttribute("d", "M" + x + " 0V52");
+              grid.setAttribute("stroke", "#a4cfc4");
+              svg.append(grid);
+            }
+          }
+          const area = document.createElementNS(ns, "polygon");
+          area.setAttribute("points", "0,52 " + points + " " + end + ",52");
+          area.setAttribute("fill", "#9de0c6");
+          const ridge = document.createElementNS(ns, "polyline");
+          ridge.setAttribute("points", points);
+          ridge.setAttribute("fill", "none");
+          ridge.setAttribute("stroke", "#116356");
+          ridge.setAttribute("stroke-width", "2");
+          ridge.setAttribute("vector-effect", "non-scaling-stroke");
+          svg.append(area, ridge);
+          if (compare) {
+            const {km, bottom, top} = profile.scale;
+            const axis = document.createElement("small");
+            axis.textContent = "Escala comuna · 0–" + km + " km · " + bottom + "–" + top + " m";
+            link.append(axis);
+          }
+          const label = document.createElement("small");
+          label.textContent = "Altitud GPX · " + profile.low + "–" + profile.high + " m" +
+            (compare ? " · Track: " + (profile.meters / 1000).toLocaleString("ca", {maximumFractionDigits: 2}) + " km" : " · Escala pròpia");
+          link.append(svg, label);
+          if (profile.steepestKm) {
+            const {startM, netM} = profile.steepestKm;
+            const scale = 300 / (compare ? profile.scale.km * 1000 : profile.meters);
+            const band = document.createElementNS(ns, "rect");
+            band.setAttribute("x", startM * scale);
+            band.setAttribute("width", 1000 * scale);
+            band.setAttribute("height", 52);
+            band.setAttribute("fill", "#cb5500");
+            band.setAttribute("opacity", "0.45");
+            svg.append(band);
+            const info = document.createElement("small");
+            info.className = "bb-steepest";
+            const km = m => (m / 1000).toLocaleString("ca", {maximumFractionDigits: 2});
+            info.textContent = "Quilòmetre amb més pujada neta (GPX) · km " +
+              km(startM) + "–" + km(startM + 1000) + " · +" + netM +
+              " m · Pendent mitjà estimat " + (netM / 10).toLocaleString("ca") + " %";
+            link.append(info);
+          }
+        }
+        details.append(link);
+        const source = sourceLink(route);
+        if (source) details.append(source);
+        const track = trackLink(route);
+        if (track) details.append(track);
+        const highlights = routePlaces(route);
+        if (highlights.length) {
+          const panel = document.createElement("details");
+          panel.className = "bb-places";
+          const toggle = document.createElement("summary");
+          toggle.textContent = "Llocs destacats de la fitxa (" + highlights.length + ")";
+          toggle.setAttribute("aria-label", toggle.textContent + " · " + route.name);
+          const list = document.createElement("ul");
+          for (const place of highlights) {
+            const row = document.createElement("li");
+            row.textContent = place;
+            list.append(row);
+          }
+          panel.append(toggle, list);
+          details.append(panel);
+        }
+        rides.set(route.id, [
+          route.name, metrics.textContent, link.querySelector(".bb-track-access")?.textContent,
+          link.querySelector(".bb-steepest")?.textContent,
+          Number.isFinite(route.minutes) && "Temps estimat · " + route.minutes + " min",
+          highlights.length && "Llocs destacats de la fitxa · " + highlights.join(" · "),
+          marginText, link.href, source && "Font · " + source.href,
+          track && "Traçat a Wikiloc · " + route.trackAuthor + " · " + track.href
+        ].filter(Boolean));
+        const label = document.createElement("label");
+        label.className = "bb-plan";
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.checked = selected.has(route.id);
+        box.setAttribute("aria-label", "Selecciona " + route.name);
+        box.onchange = () => {
+          if (box.checked) selected.add(route.id);
+          else selected.delete(route.id);
+          updatePlan();
+          rememberSearch();
+        };
+        label.append(box, "Selecciona la sortida");
+        details.append(label);
+      }
+      els.list.children[index].querySelector(".bb-result-footer").before(details);
+    });
   }
 
   function selectedServices() {
@@ -247,14 +627,21 @@
       .map(input => input.value);
   }
 
+  const modeTerms = new Map([
+    ["carretera", "road"], ["road", "road"], ["gravel", "gravel"],
+    ["btt", "mtb"], ["mtb", "mtb"]
+  ]);
+
   function applyFilters() {
-    const text = normalize(els.search.value);
+    const terms = normalize(els.search.value).split(/\s+/).filter(Boolean);
+    const requestedModes = new Set(terms.map(term => modeTerms.get(term)).filter(Boolean));
+    const keywords = terms.filter(term => !modeTerms.has(term));
     const type = els.type.value;
     const mode = els.mode.value;
     const minimumScore = Number(els.score.value || 0);
     const requiredServices = selectedServices();
 
-    let result = state.items.filter(item => {
+    let result = rangeError() ? [] : state.items.filter(item => {
       const s = item.summary;
       const d = item.detail;
 
@@ -264,11 +651,53 @@
           s.locality,
           s.region,
           s.categoryLabel,
+          ...serviceLabels(item),
           ...(s.modeLabels || [])
         ].join(" ")
       );
 
-      if (text && !haystack.includes(text)) {
+      const routeTerms = keywords.filter(term => !haystack.includes(term));
+      const baseMatch = routeTerms.length === 0;
+      const izarpe = s.id === "camping-izarpe";
+      const routes = izarpe ? window.BICIPARK_IZARPE_ROUTES :
+        window.BICIPARK_BASE_ROUTES?.[s.id]?.routes;
+      item.matches = (routes || []).map(route => ({
+        matchedPlaces: !baseMatch ? routePlaces(route)
+          .filter(place => routeTerms.some(term => normalize(place).includes(term))) : [],
+        ...route, minutes: estimate(route.distanceKm, route.ascentM ?? route.elevationGainM), gain: route.ascentM ?? route.elevationGainM,
+        density: gainPerKm(route),
+        peakKmGain: izarpe ? window.IZARPE_PROFILES?.[route.id]?.steepestKm?.netM : null,
+        gaps: endpointGaps(s, route.id),
+        page: izarpe ? "./route.html" : "./base-route.html"
+      })).filter(route =>
+        (!els.place.value || routePlaces(route).includes(els.place.value)) &&
+        (!els.secondPlace.value || routePlaces(route).includes(els.secondPlace.value)) &&
+        (els.only.value !== "wikiloc" || trackKind(route)) &&
+        (!["tourism", "hotel"].includes(els.only.value) || trackKind(route) === els.only.value) &&
+        (els.only.value !== "profile" || (izarpe && window.IZARPE_PROFILES?.[route.id])) &&
+        (!density.value || (Number.isFinite(route.density) && route.density <= density.valueAsNumber)) &&
+        (!radius.value || route.gaps?.every(m => m <= radius.valueAsNumber)) &&
+        (!grade.value || (izarpe &&
+          route.peakKmGain / 10 <= grade.valueAsNumber)) &&
+        routeTerms.every(term => normalize(route.name).includes(term) ||
+          route.matchedPlaces.some(place => normalize(place).includes(term))) &&
+        (!requestedModes.size || requestedModes.has(route.mode)) &&
+        (!mode || route.mode === mode) &&
+        (!(climb.valueAsNumber > 0) || route.minutes !== null) &&
+        (!deadline.value || (route.minutes !== null && route.minutes <= availableMinutes())) &&
+        (!limit.value || (route.minutes !== null && route.minutes <= limit.valueAsNumber)) &&
+        within(route.distanceKm, ...ranges[0]) && within(route.gain, ...ranges[1])
+      ).sort((a, b) => {
+        const order = els.order.value;
+        const key = order === "grade" ? "peakKmGain" : order === "time" ? "minutes" :
+          order === "density" ? "density" : order === "flat" || order === "climb" ? "gain" : "distanceKm";
+        const direction = order === "long" || order === "climb" ? -1 : 1;
+        if (!Number.isFinite(a[key])) return Number.isFinite(b[key]) ? 1 : 0;
+        if (!Number.isFinite(b[key])) return -1;
+        return direction * (a[key] - b[key]) || a.distanceKm - b.distanceKm;
+      });
+      if (item.matches.length < Number(els.minimum.value)) return false;
+      if ((requestedModes.size || !baseMatch || els.place.value || els.only.value || hasRange()) && !item.matches.length) {
         return false;
       }
 
@@ -277,7 +706,7 @@
       }
 
       if (
-        mode &&
+        mode && !item.matches.length &&
         !(Array.isArray(s.modes) && s.modes.includes(mode))
       ) {
         return false;
@@ -289,7 +718,7 @@
 
       if (
         requiredServices.some(
-          key => !(d.services && d.services[key])
+          key => d.services?.[key] !== true
         )
       ) {
         return false;
@@ -303,6 +732,10 @@
     result.sort((a, b) => {
       if (sort === "name") {
         return a.summary.name.localeCompare(b.summary.name);
+      }
+
+      if (sort === "matches") {
+        return b.matches.length - a.matches.length || a.summary.name.localeCompare(b.summary.name, "ca");
       }
 
       if (sort === "routes") {
@@ -323,12 +756,28 @@
       return b.rating.score - a.rating.score;
     });
 
+    for (const input of els.serviceFilters) {
+      const count = result.filter(item => item.detail.services?.[input.value] === true).length;
+      let badge = input.parentElement.querySelector(".bb-service-count");
+      if (!badge) {
+        badge = document.createElement("span");
+        badge.className = "bb-service-count";
+        input.parentElement.append(badge);
+      }
+      badge.textContent = String(count);
+    }
     state.filtered = result;
     renderList();
     renderMap();
   }
 
   function clearFilters() {
+    inputs.forEach(input => { input.value = ""; });
+    els.order.value = "";
+    els.minimum.value = "";
+    els.place.value = "";
+    updateSecondPlace();
+    els.only.value = "";
     els.search.value = "";
     els.type.value = "";
     els.mode.value = "";
@@ -433,22 +882,82 @@
     }
   }
 
-  [
+  const fields = [
+    ...inputs, els.order, els.only, els.place, els.secondPlace, els.minimum,
     els.search,
     els.type,
     els.mode,
     els.score,
     els.sort
-  ].forEach(element => {
+  ];
+  const planner = document.querySelector(".bb-time");
+  els.order.addEventListener("change", () => {
+    if (els.order.value === "time") planner.open = true;
+  });
+
+  // Keep each search on its own history entry. Never persist the user's position.
+  function rememberSearch() {
+    const values = Object.fromEntries(fields.map(field => [field.id, field.value]));
+    if (values.sortFilter === "distance") values.sortFilter = "score";
+    const bikeSearch = { plans: Array.from(plans, ([id, ids]) => [id, [...ids]]), values, services: selectedServices(), open: planner.open };
+    try {
+      history.replaceState({ ...history.state, bikeSearch }, "");
+    } catch {
+      // Some browsers limit history updates. Filtering still works.
+    }
+  }
+
+  const catalogueRoutes = [
+    ...(window.BICIPARK_IZARPE_ROUTES || []),
+    ...Object.values(window.BICIPARK_BASE_ROUTES || {}).flatMap(base => base.routes || [])
+  ];
+  const places = new Set(catalogueRoutes.flatMap(routePlaces));
+  for (const place of [...places].sort((a, b) => a.localeCompare(b, "ca"))) {
+    els.place.add(new Option(place, place));
+  }
+
+  function updateSecondPlace() {
+    const first = els.place.value;
+    const choices = new Set(catalogueRoutes.map(routePlaces)
+      .filter(names => names.includes(first)).flat());
+    choices.delete(first);
+    els.secondPlace.disabled = !choices.size;
+    const prompt = !first ? "Tria primer un lloc" : choices.size ? "Opcional" : "Cap altre lloc";
+    els.secondPlace.replaceChildren(new Option(prompt, ""));
+    for (const name of [...choices].sort((a, b) => a.localeCompare(b, "ca"))) {
+      els.secondPlace.add(new Option(name, name));
+    }
+  }
+  els.place.addEventListener("input", updateSecondPlace);
+
+  const saved = history.state?.bikeSearch;
+  if (saved?.values && Array.isArray(saved.services)) {
+    for (const field of fields) {
+      const value = saved.values[field.id];
+      if (typeof value !== "string") continue;
+      if (field.options && !Array.from(field.options).some(o => o.value === value)) continue;
+      field.value = value;
+      if (field === els.place) updateSecondPlace();
+    }
+    for (const box of els.serviceFilters) box.checked = saved.services.includes(box.value);
+    for (const [id, ids] of saved.plans || []) plans.set(id, new Set(ids));
+    planner.open = saved.open === true;
+  }
+
+  planner.addEventListener("toggle", rememberSearch);
+  window.addEventListener("pagehide", rememberSearch);
+  fields.forEach(element => {
     element.addEventListener("input", applyFilters);
-    element.addEventListener("change", applyFilters);
+    element.addEventListener("input", rememberSearch);
   });
 
   els.serviceFilters.forEach(input => {
     input.addEventListener("change", applyFilters);
+    input.addEventListener("change", rememberSearch);
   });
 
   els.clear.addEventListener("click", clearFilters);
+  els.clear.addEventListener("click", rememberSearch);
   els.nearby.addEventListener("click", locateUser);
 
   boot();

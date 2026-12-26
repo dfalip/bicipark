@@ -7,10 +7,11 @@
 
   <link
     rel="stylesheet"
-    href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+    href="/vendor/leaflet/leaflet.css"
   >
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="../css/bicipark-nav.css">
+  <link rel="stylesheet" href="./related-rides.css">
 </head>
 
 <body>
@@ -80,6 +81,12 @@
         >Missi&oacute; Bicipark &#127919;</a>
       </div>
     </section>
+
+    <div id="startPanel" hidden>
+      <button type="button" id="startFocus" aria-controls="routeMap">Veure base i sortida</button>
+      <button type="button" id="climbFocus" hidden aria-controls="routeMap"></button>
+      <span id="startGap"></span>
+    </div>
 
     <section class="route-main-grid">
       <div class="route-map-card route-map-card-v4">
@@ -169,6 +176,7 @@
         <canvas id="elevationChart"></canvas>
       </div>
 
+      <button type="button" id="profileClimb" hidden aria-controls="routeMap"></button>
       <div class="gpx-status" id="gpxStatus">
         Carregant el GPX local...
       </div>
@@ -190,10 +198,13 @@
       de fonts p&uacute;bliques. Comprova sempre el track, el temps,
       l'estat dels camins i la informaci&oacute; oficial abans de sortir.
     </p>
+    <nav class="related-rides" aria-label="Altres rutes de la mateixa base" hidden></nav>
   </main>
 
-  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/vendor/leaflet/leaflet.js"></script>
   <script src="./data/izarpe-routes.js"></script>
+  <script src="./data/izarpe-profiles.js"></script>
+  <script src="./related-rides.js"></script>
   <script src="./route-detail.js"></script>
   <script src="../js/bicipark-global-nav.js"></script>
 </body>

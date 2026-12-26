@@ -60,12 +60,17 @@
       return;
     }
 
+    window.showRelatedRides?.(route, window.BICIPARK_BASE_ROUTES[route.baseId]?.routes || []);
     document.title = route.name + " \u00b7 Bicipark";
 
     text("routeOrigin", route.classification);
     text("routeMode", modeIcon(route.mode) + " " + route.modeLabel);
     text("routeName", route.name);
     text("routeSummary", route.summary);
+    if (route.startNote) {
+      text("routeAdvice", route.startNote);
+      document.getElementById("routeAdvice").hidden = false;
+    }
     text("routeBaseName", route.baseName);
 
     href("routeBaseLink", route.baseUrl);
