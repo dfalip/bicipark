@@ -155,7 +155,7 @@ with sync_playwright() as pw:
         assert "Marge estimat de la ruta · 162 min" in plan
         assert "00:18 (l’endemà)" in plan and "198 min" in plan
         assert plan.count("Llocs destacats de la fitxa · ")==1
-        assert plan.count("?id=")==1 and "47 km" in plan and "43 km" not in plan
+        assert sum("?id=" in line for line in plan.splitlines() if not line.startswith("Fitxa de la base"))==1 and "47 km" in plan and "43 km" not in plan
         for field in ("rideLimit","rideDeadline","rideStart"):
             p.fill("#"+field,"")
         assert "3 h 18 min" in total.inner_text()
@@ -328,6 +328,8 @@ with sync_playwright() as pw:
         with p.expect_download() as download:
             p.get_by_role("button",name="Descarrega el pla (.txt)").click()
         saved=download.value.path().read_text(encoding="utf-8")
+        base_url=p.locator(".bb-result-footer a").first.evaluate("a=>a.href")
+        assert "Fitxa de la base · "+base_url in saved and "Ubicació de la base · " in saved
         assert slopes[0] in saved and slopes[-1] not in saved
         box.uncheck()
         p.select_option("#routeOrder","")

@@ -419,6 +419,13 @@
       const rides = new Map();
       save.onclick = () => {
         const lines = [item.summary.name, total.textContent];
+        const {locality, region, profileUrlFromBikeBases} = item.summary;
+        const locationLabel = [locality, region].filter(Boolean).join(" · ");
+        if (locationLabel) lines.push("Ubicació de la base · " + locationLabel);
+        if (profileUrlFromBikeBases) {
+          const profileUrl = new URL(profileUrlFromBikeBases, document.baseURI);
+          if (profileUrl.origin === window.location.origin) lines.push("Fitxa de la base · " + profileUrl.href);
+        }
         const services = serviceLabels(item);
         if (services.length) lines.push("Serveis de la base segons la fitxa · " + services.join(", "));
         if (speed.value) lines.push([
