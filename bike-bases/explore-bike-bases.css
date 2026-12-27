@@ -520,3 +520,16 @@ body {
 .bb-plan input { width:20px; height:20px; accent-color:#125646; }
 .bb-plan-total ~ button { margin:8px 12px; padding:10px; cursor:pointer; }
 .bb-places ul { margin: 0 12px 12px; padding-left: 20px; overflow-wrap: anywhere; line-height: 1.5; }
+
+.bb-places li button {
+  background: transparent;
+  color: #075746;
+  font: inherit;
+  text-decoration: underline;
+  text-align: left;
+  border: 0;
+  cursor: pointer;
+  min-height: 44px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}

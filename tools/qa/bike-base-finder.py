@@ -37,9 +37,14 @@ with sync_playwright() as pw:
         options=p.locator("#routePlace option").all_text_contents()[1:]
         assert set(options)==set(panels.locator("li").all_text_contents()) and len(options)==len(set(options))
         print("distinct place labels",len(options))
-        p.select_option("#routePlace","Pont de Martís")
+        def filter_place(name,field):
+            button=p.get_by_role("button",name="Filtra les rutes per "+name,include_hidden=True,exact=True).first
+            button.locator("xpath=ancestor::details").evaluate_all("nodes=>nodes.forEach(n=>n.open=true)")
+            button.click()
+            assert p.input_value(field)==name and p.locator(field).evaluate("e=>e===document.activeElement")
+        filter_place("Pont de Martís","#routePlace")
         assert counts()==(1,2),counts()
-        p.select_option("#routeSecondPlace","Briolf")
+        filter_place("Briolf","#routeSecondPlace")
         assert counts()==(1,1)
         p.reload()
         p.locator(".bb-tracks").first.wait_for()

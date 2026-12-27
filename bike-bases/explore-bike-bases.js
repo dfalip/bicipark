@@ -610,7 +610,21 @@
           const list = document.createElement("ul");
           for (const place of highlights) {
             const row = document.createElement("li");
-            row.textContent = place;
+            if (els.secondPlace.value || place === els.place.value) {
+              row.textContent = place;
+            } else {
+              const filter = document.createElement("button");
+              filter.type = "button";
+              filter.textContent = place;
+              filter.setAttribute("aria-label", "Filtra les rutes per " + place);
+              filter.onclick = () => {
+                const target = els.place.value ? els.secondPlace : els.place;
+                target.value = place;
+                target.dispatchEvent(new Event("input", { bubbles: true }));
+                target.focus();
+              };
+              row.append(filter);
+            }
             list.append(row);
           }
           panel.append(toggle, list);
