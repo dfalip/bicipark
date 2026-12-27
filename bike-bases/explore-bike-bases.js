@@ -352,6 +352,7 @@
               '</span>'
             : "";
 
+        const serviceCount = serviceLabels(item).length;
         return `
           <article class="bb-result-card">
             <div class="bb-result-type">
@@ -373,6 +374,7 @@
 
             <div class="bb-result-meta">
               <span class="bb-match-count">${item.matches.length === 1 ? "1 fitxa coincident" : item.matches.length + " fitxes coincidents"}</span>
+              <span class="bb-service-total">${serviceCount === 1 ? "1 servei declarat" : serviceCount + " serveis declarats"}</span>
               <span>🚲 ${Number(s.routesCount || 0)} rutes declarades</span>
               <span>${modes}</span>
               ${distance}
@@ -747,6 +749,11 @@
     result.sort((a, b) => {
       if (sort === "name") {
         return a.summary.name.localeCompare(b.summary.name);
+      }
+
+      if (sort === "services") {
+        return serviceLabels(b).length - serviceLabels(a).length ||
+          b.matches.length - a.matches.length || a.summary.name.localeCompare(b.summary.name, "ca");
       }
 
       if (sort === "matches") {

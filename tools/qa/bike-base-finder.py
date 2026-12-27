@@ -24,6 +24,13 @@ with sync_playwright() as pw:
             return p.locator('.bb-result-card').count(),p.locator('.bb-tracks a:not(.bb-route-source)').count()
         print(w,counts(),p.evaluate("document.documentElement.scrollWidth"),p.inner_text('#routeSummary'))
         assert counts()==(12,18)
+        p.select_option("#sortFilter","services")
+        services=p.locator(".bb-result-services").evaluate_all("rows=>rows.map(row=>row.children.length)")
+        print("services",services)
+        assert services==sorted(services,reverse=True) and len(set(services))>1
+        assert [int(t.split()[0]) for t in p.locator(".bb-service-total").all_text_contents()]==services
+        assert counts()==(12,18) and p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        p.select_option("#sortFilter","score")
         panels=p.locator(".bb-places")
         assert panels.count()==18
         print("catalogue place mentions",panels.locator("li").count())
