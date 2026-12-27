@@ -255,13 +255,17 @@ with sync_playwright() as pw:
                              ("pool",(4,15)),("cyclingArea",(1,0)),
                              ("freshWater",(1,3)),("sportMassage",(2,3))]:
             option=p.locator(f'.serviceFilter[value="{key}"]')
-            assert option.locator('..').locator('.bb-service-count').inner_text()==str(expected[0])
+            badge=option.locator('..').locator('.bb-service-count')
+            assert tuple(map(int,re.findall(r"\d+",badge.inner_text())))==expected
             option.check()
             assert counts()==expected,(key,counts())
             option.uncheck()
         p.fill("#searchInput","aigua fresca")
         assert counts()==(1,3)
+        assert p.locator('[value="freshWater"] + .bb-service-count').inner_text()=="1 base · 3 rutes"
         p.fill("#searchInput","supermercat aiguamolls")
+        assert p.locator('[value="supermarket"] + .bb-service-count').inner_text()=="1 base · 1 ruta"
+        assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert counts()==(1,1)
         p.locator(".bb-plan input").check()
         with p.expect_download() as event:

@@ -784,14 +784,16 @@
     });
 
     for (const input of els.serviceFilters) {
-      const count = result.filter(item => item.detail.services?.[input.value] === true).length;
+      const bases = result.filter(item => item.detail.services?.[input.value] === true);
+      const routes = bases.reduce((sum, item) => sum + item.matches.length, 0);
       let badge = input.parentElement.querySelector(".bb-service-count");
       if (!badge) {
         badge = document.createElement("span");
         badge.className = "bb-service-count";
         input.parentElement.append(badge);
       }
-      badge.textContent = String(count);
+      badge.textContent = [bases.length === 1 ? "1 base" : bases.length + " bases",
+        routes === 1 ? "1 ruta" : routes + " rutes"].join(" · ");
     }
     state.filtered = result;
     renderList();
