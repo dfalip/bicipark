@@ -232,13 +232,17 @@
   function timeBudget() {
     return Math.min(availableMinutes(), limit.value ? limit.valueAsNumber : Infinity);
   }
-  function arrival(minutes) {
+  function arrival(minutes, label = "Arribada estimada") {
     if (!departure.value || minutes === null) return "";
     const total = departure.valueAsNumber / 60000 + minutes;
     const days = Math.floor(total / 1440);
     const two = n => String(n).padStart(2, "0");
     const suffix = days === 0 ? "" : days === 1 ? " (l’endemà)" : " (+" + days + " dies)";
-    return "Arribada estimada · " + two(Math.floor(total / 60) % 24) + ":" + two(total % 60) + suffix;
+    return label + " · " + two(Math.floor(total / 60) % 24) + ":" + two(total % 60) + suffix;
+  }
+  function latestStart(minutes) {
+    if (!deadline.value || !Number.isFinite(minutes) || minutes > timeBudget()) return "";
+    return arrival(availableMinutes() - minutes, "Última sortida estimada per arribar a temps");
   }
   function estimate(km, gain) {
     if (!speed.value || !Number.isFinite(km)) return null;
@@ -462,6 +466,7 @@
             : " · Temps total incomplet";
           if (Number.isSafeInteger(minutes)) {
             if (departure.value) duration += " · Si les fas seguides · " + arrival(minutes);
+            if (latestStart(minutes)) duration += " · " + latestStart(minutes);
             const budget = timeBudget();
             if (Number.isFinite(budget)) {
               const margin = budget - minutes;
@@ -518,7 +523,7 @@
           const time = document.createElement("small");
           const minutes = route.minutes;
           time.textContent = [
-            arrival(minutes),
+            arrival(minutes), latestStart(minutes),
             marginText,
             minutes !== null && "Temps estimat · " + Math.floor(minutes / 60) + " h " + minutes % 60 + " min",
             climb.valueAsNumber > 0 && "Pujada inclosa · +" +
@@ -616,7 +621,7 @@
           link.querySelector(".bb-steepest")?.textContent,
           Number.isFinite(route.minutes) && "Temps estimat · " + route.minutes + " min",
           highlights.length && "Llocs destacats de la fitxa · " + highlights.join(" · "),
-          marginText, link.href, source && "Font · " + source.href,
+          marginText, latestStart(route.minutes), link.href, source && "Font · " + source.href,
           track && "Traçat a Wikiloc · " + route.trackAuthor + " · " + track.href
         ].filter(Boolean));
         const label = document.createElement("label");
