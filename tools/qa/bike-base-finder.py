@@ -325,11 +325,17 @@ with sync_playwright() as pw:
         assert gains==[51,64,72,82,96,116,134,134,174],gains
         box=p.locator(".bb-plan input").first
         box.check()
+        last=p.locator(".bb-plan input").last
+        last.check()
+        assert "(2/2 amb GPX) · 17,4 %" in p.inner_text(".bb-plan-total")
+        last.uncheck()
+        assert "(1/1 amb GPX) · 5,1 %" in p.inner_text(".bb-plan-total")
         with p.expect_download() as download:
             p.get_by_role("button",name="Descarrega el pla (.txt)").click()
         saved=download.value.path().read_text(encoding="utf-8")
         base_url=p.locator(".bb-result-footer a").first.evaluate("a=>a.href")
         assert "Fitxa de la base · "+base_url in saved and "Ubicació de la base · " in saved
+        assert "(1/1 amb GPX) · 5,1 %" in saved
         assert slopes[0] in saved and slopes[-1] not in saved
         box.uncheck()
         p.select_option("#routeOrder","")

@@ -469,10 +469,18 @@
             }
           }
         }
+        const profiled = visible.filter(r => Number.isFinite(r.peakKmGain));
+        const peak = profiled.reduce((best, r) =>
+          !best || r.peakKmGain > best.peakKmGain ? r : best, null);
+        const peakSummary = peak
+          ? " · Pendent mitjà estimat més alt en 1 km (" + profiled.length + "/" +
+            visible.length + " amb GPX) · " + (peak.peakKmGain / 10).toLocaleString("ca") +
+            " % · " + peak.name
+          : "";
         total.textContent = selected.size
           ? "Sortides visibles seleccionades · " + visible.length +
             (visible.length ? " · " + sum("distanceKm", " km") + " · " + sum("gain", " m+") : "") +
-            duration + (hidden ? " · Fora del filtre i del total: " + hidden : "") + " · Sense trasllats"
+            duration + peakSummary + (hidden ? " · Fora del filtre i del total: " + hidden : "") + " · Sense trasllats"
           : "Selecciona sortides per sumar distància i desnivell.";
         save.hidden = !visible.length;
         reset.hidden = !selected.size;
