@@ -339,7 +339,27 @@
   }
 
   const plans = new Map();
+  function summarizePlans() {
+    const output = document.getElementById("planSummary");
+    const counts = [];
+    let total = 0, visible = 0;
+    for (const item of state.items) {
+      const selected = plans.get(item.summary.id);
+      if (!selected?.size) continue;
+      const shown = state.filtered.includes(item)
+        ? item.matches.filter(route => selected.has(route.id)).length : 0;
+      total += selected.size;
+      visible += shown;
+      counts.push(item.summary.name + " (" + shown + "/" + selected.size + ")");
+    }
+    output.hidden = !total;
+    output.textContent = total ? "Sortides seleccionades visibles · " + visible + "/" + total +
+      " · " + counts.join(" · ") + (visible < total
+        ? " · Les sortides fora dels filtres es conserven però no entren als totals ni al TXT." : "") : "";
+  }
+
   function renderList() {
+    summarizePlans();
     els.count.textContent = String(state.filtered.length);
     els.empty.classList.toggle("hidden", state.filtered.length !== 0);
 
@@ -498,6 +518,7 @@
         selected.clear();
         details.querySelectorAll(".bb-plan input").forEach(box => { box.checked = false; });
         updatePlan();
+        summarizePlans();
         rememberSearch();
         summary.focus();
       };
@@ -650,6 +671,7 @@
           if (box.checked) selected.add(route.id);
           else selected.delete(route.id);
           updatePlan();
+          summarizePlans();
           rememberSearch();
         };
         label.append(box, "Selecciona la sortida");

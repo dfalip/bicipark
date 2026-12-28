@@ -141,6 +141,11 @@ with sync_playwright() as pw:
         boxes=p.locator(".bb-plan input")
         boxes.nth(0).check()
         boxes.nth(1).check()
+        overview=p.locator("#planSummary")
+        assert "2/2" in overview.inner_text()
+        p.fill("#searchInput","absent-test-000")
+        assert counts()==(0,0) and "0/2" in overview.inner_text() and "TXT" in overview.inner_text()
+        p.fill("#searchInput","")
         total=p.locator(".bb-plan-total")
         assert "· 2 ·" in total.inner_text() and " m+" in total.inner_text()
         assert "90 km · 899 m+" in total.inner_text()
@@ -186,6 +191,7 @@ with sync_playwright() as pw:
         assert p.input_value("#routeOrder")=="flat"
         assert p.locator(".bb-plan input:checked").count()==2
         p.locator(".bb-plan-total + button").click()
+        assert overview.is_hidden()
         assert save.count()==0
         assert p.locator(".bb-plan input:checked").count()==0
         assert counts()==(1,3) and p.input_value("#sortFilter")=="matches"
