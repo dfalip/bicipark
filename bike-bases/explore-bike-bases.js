@@ -16,6 +16,7 @@
     mode: document.getElementById("modeFilter"),
     score: document.getElementById("scoreFilter"),
     nearby: document.getElementById("nearbyBtn"),
+    clearServices: document.getElementById("clearServicesBtn"),
     clear: document.getElementById("clearFiltersBtn"),
     locationStatus: document.getElementById("locationStatus"),
     sort: document.getElementById("sortFilter"),
@@ -752,16 +753,17 @@
         return false;
       }
 
-      if (
-        requiredServices.some(
-          key => d.services?.[key] !== true
-        )
-      ) {
-        return false;
-      }
-
       return true;
     });
+
+    els.clearServices.hidden = !requiredServices.length;
+    if (requiredServices.length) {
+      const rides = result.reduce((sum, item) => sum + item.matches.length, 0);
+      els.clearServices.textContent = "Treure només els serveis · " +
+        (result.length === 1 ? "1 base" : result.length + " bases") + " · " +
+        (rides === 1 ? "1 ruta" : rides + " rutes");
+      result = result.filter(item => requiredServices.every(key => item.detail.services?.[key] === true));
+    }
 
     const sort = els.sort.value;
 
@@ -999,6 +1001,13 @@
     input.addEventListener("change", rememberSearch);
   });
 
+  els.clearServices.addEventListener("click", () => {
+    const first = els.serviceFilters.find(input => input.checked);
+    els.serviceFilters.forEach(input => { input.checked = false; });
+    applyFilters();
+    rememberSearch();
+    first?.focus();
+  });
   els.clear.addEventListener("click", clearFilters);
   els.clear.addEventListener("click", rememberSearch);
   els.nearby.addEventListener("click", locateUser);

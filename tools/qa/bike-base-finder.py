@@ -289,6 +289,11 @@ with sync_playwright() as pw:
         assert counts()==(1,0) and 'Monells' in p.inner_text('#bikeBaseList')
         p.select_option('#routeOnly','yes')
         assert counts()==(0,0)
+        recovery=p.inner_text("#clearServicesBtn")
+        p.click("#clearServicesBtn")
+        assert counts()==tuple(map(int,re.findall(r"\d+",recovery))) and counts()[1]==18
+        assert p.input_value("#routeOnly")=="yes" and p.is_hidden("#clearServicesBtn")
+        assert p.locator(".serviceFilter:checked").count()==0
         p.click('#clearFiltersBtn')
         assert counts()==(12,18)
         p.fill("#routeMinKm","40")
