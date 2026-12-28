@@ -143,7 +143,12 @@ with sync_playwright() as pw:
         boxes.nth(1).check()
         overview=p.locator("#planSummary")
         assert "2/2" in overview.inner_text()
+        jump=p.locator("#planLinks button")
+        boxes.first.evaluate("el => el.closest('details').open=false")
+        jump.click()
+        assert boxes.first.is_visible() and boxes.first.evaluate("el => el===document.activeElement")
         p.fill("#searchInput","absent-test-000")
+        assert jump.count()==0
         assert counts()==(0,0) and "0/2" in overview.inner_text() and "TXT" in overview.inner_text()
         p.fill("#searchInput","")
         total=p.locator(".bb-plan-total")

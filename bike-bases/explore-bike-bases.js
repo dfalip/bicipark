@@ -341,6 +341,8 @@
   const plans = new Map();
   function summarizePlans() {
     const output = document.getElementById("planSummary");
+    const links = document.getElementById("planLinks");
+    links.replaceChildren();
     const counts = [];
     let total = 0, visible = 0;
     for (const item of state.items) {
@@ -350,6 +352,20 @@
         ? item.matches.filter(route => selected.has(route.id)).length : 0;
       total += selected.size;
       visible += shown;
+      if (shown) {
+        const jump = document.createElement("button");
+        jump.type = "button";
+        jump.textContent = "Revisa les sortides · " + item.summary.name;
+        jump.onclick = () => {
+          const card = els.list.children[state.filtered.indexOf(item)];
+          const box = card?.querySelector(".bb-plan input:checked");
+          if (!box) return;
+          box.closest("details").open = true;
+          box.focus();
+          box.scrollIntoView({block: "center"});
+        };
+        links.append(jump);
+      }
       counts.push(item.summary.name + " (" + shown + "/" + selected.size + ")");
     }
     output.hidden = !total;
