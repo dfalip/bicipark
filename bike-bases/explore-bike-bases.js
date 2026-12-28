@@ -460,9 +460,12 @@
       const save = document.createElement("button");
       save.type = "button";
       save.textContent = "Descarrega el pla (.txt)";
+      const schedule = document.createElement("ol");
+      schedule.setAttribute("aria-label", "Horari estimat sense trasllats");
       const rides = new Map();
       save.onclick = () => {
         const lines = [item.summary.name, total.textContent];
+        for (const row of schedule.children) lines.push(row.textContent);
         const {locality, region, profileUrlFromBikeBases} = item.summary;
         const locationLabel = [locality, region].filter(Boolean).join(" · ");
         if (locationLabel) lines.push("Ubicació de la base · " + locationLabel);
@@ -495,6 +498,8 @@
         const sum = (key, unit) => visible.every(r => Number.isFinite(r[key]))
           ? visible.reduce((n, r) => n + r[key], 0).toLocaleString("ca", {maximumFractionDigits: 2}) + unit
           : "Total incomplet (" + unit.trim() + ")";
+        schedule.replaceChildren();
+        schedule.hidden = true;
         let duration = "";
         if (visible.length && speed.value) {
           const minutes = visible.reduce((n, r) => n + (r.minutes ?? NaN), 0);
@@ -504,6 +509,17 @@
             : " · Temps total incomplet";
           if (Number.isSafeInteger(minutes)) {
             if (departure.value) duration += " · Si les fas seguides · " + arrival(minutes);
+            if (departure.value && visible.length > 1) {
+              schedule.hidden = false;
+              let elapsed = 0;
+              for (const route of visible) {
+                const row = document.createElement("li");
+                const start = arrival(elapsed, "Sortida estimada");
+                elapsed += route.minutes;
+                row.textContent = route.name + " · " + start + " · " + arrival(elapsed);
+                schedule.append(row);
+              }
+            }
             if (latestStart(minutes)) duration += " · " + latestStart(minutes);
             const budget = timeBudget();
             if (Number.isFinite(budget)) {
@@ -538,7 +554,7 @@
         rememberSearch();
         summary.focus();
       };
-      details.append(total, reset, save);
+      details.append(total, reset, save, schedule);
       updatePlan();
       for (const route of item.matches) {
         const link = document.createElement("a");
