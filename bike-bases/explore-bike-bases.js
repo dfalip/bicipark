@@ -670,7 +670,9 @@
   ]);
 
   function applyFilters() {
-    const terms = normalize(els.search.value).split(/\s+/).filter(Boolean);
+    const query = normalize(els.search.value);
+    const author = query.startsWith("autor:") ? query.slice(6).trim() : "";
+    const terms = (author ? "" : query).split(/\s+/).filter(Boolean);
     const requestedModes = new Set(terms.map(term => modeTerms.get(term)).filter(Boolean));
     const keywords = terms.filter(term => !modeTerms.has(term));
     const type = els.type.value;
@@ -716,6 +718,7 @@
         (!radius.value || route.gaps?.every(m => m <= radius.valueAsNumber)) &&
         (!grade.value || (izarpe &&
           route.peakKmGain / 10 <= grade.valueAsNumber)) &&
+        (!author || (trackKind(route) && normalize(route.trackAuthor).includes(author))) &&
         routeTerms.every(term => normalize(route.name).includes(term) ||
           route.matchedPlaces.some(place => normalize(place).includes(term))) &&
         (!requestedModes.size || requestedModes.has(route.mode)) &&
@@ -734,7 +737,7 @@
         return direction * (a[key] - b[key]) || a.distanceKm - b.distanceKm;
       });
       if (item.matches.length < Number(els.minimum.value)) return false;
-      if ((requestedModes.size || !baseMatch || els.place.value || els.only.value || hasRange()) && !item.matches.length) {
+      if ((author || requestedModes.size || !baseMatch || els.place.value || els.only.value || hasRange()) && !item.matches.length) {
         return false;
       }
 
