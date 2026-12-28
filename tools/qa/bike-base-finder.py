@@ -337,6 +337,18 @@ with sync_playwright() as pw:
         assert counts()==(4,18)
         assert p.locator(".bb-tracks svg:visible").count()==9
         assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert p.locator("#trackAuthor option").count()==6
+        p.select_option("#trackAuthor","VISIT ROSES")
+        assert counts()==(1,3)
+        p.fill("#searchInput","Izarpe")
+        assert counts()==(0,0)
+        p.fill("#searchInput","")
+        p.reload()
+        p.locator(".bb-wikiloc").first.wait_for()
+        assert counts()==(1,3) and p.input_value("#trackAuthor")=="VISIT ROSES"
+        p.click("#clearFiltersBtn")
+        assert counts()==(12,18) and not p.input_value("#trackAuthor")
+        p.select_option("#routeOnly","yes")
         for author,n in [("Visit Roses",3),("Turisme Pla",3),("anphos",1),("jordi_espi",1),("Julius Peracaula",1)]:
             p.fill("#searchInput","autor:"+author)
             assert counts()==(1,n),(author,counts())

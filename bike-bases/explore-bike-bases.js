@@ -10,6 +10,7 @@
     minimum: document.getElementById("minMatches"),
     place: document.getElementById("routePlace"),
     secondPlace: document.getElementById("routeSecondPlace"),
+    trackAuthor: document.getElementById("trackAuthor"),
     only: document.getElementById("routeOnly"),
     search: document.getElementById("searchInput"),
     type: document.getElementById("typeFilter"),
@@ -407,7 +408,7 @@
       if (!item.matches.length) return;
       const details = document.createElement("details");
       details.className = "bb-tracks";
-      details.open = Boolean(els.order.value || els.minimum.value || els.search.value || els.place.value || els.only.value || hasRange());
+      details.open = Boolean(els.order.value || els.minimum.value || els.search.value || els.place.value || els.only.value || els.trackAuthor.value || hasRange());
       const summary = document.createElement("summary");
       summary.textContent = "Veure recorreguts (" + item.matches.length + ")";
       details.append(summary);
@@ -711,6 +712,7 @@
       })).filter(route =>
         (!els.place.value || routePlaces(route).includes(els.place.value)) &&
         (!els.secondPlace.value || routePlaces(route).includes(els.secondPlace.value)) &&
+        (!els.trackAuthor.value || (trackKind(route) && route.trackAuthor === els.trackAuthor.value)) &&
         (els.only.value !== "wikiloc" || trackKind(route)) &&
         (!["tourism", "hotel"].includes(els.only.value) || trackKind(route) === els.only.value) &&
         (els.only.value !== "profile" || (izarpe && window.IZARPE_PROFILES?.[route.id])) &&
@@ -737,7 +739,7 @@
         return direction * (a[key] - b[key]) || a.distanceKm - b.distanceKm;
       });
       if (item.matches.length < Number(els.minimum.value)) return false;
-      if ((author || requestedModes.size || !baseMatch || els.place.value || els.only.value || hasRange()) && !item.matches.length) {
+      if ((author || requestedModes.size || !baseMatch || els.place.value || els.only.value || els.trackAuthor.value || hasRange()) && !item.matches.length) {
         return false;
       }
 
@@ -825,6 +827,7 @@
     els.minimum.value = "";
     els.place.value = "";
     updateSecondPlace();
+    els.trackAuthor.value = "";
     els.only.value = "";
     els.search.value = "";
     els.type.value = "";
@@ -931,7 +934,7 @@
   }
 
   const fields = [
-    ...inputs, els.order, els.only, els.place, els.secondPlace, els.minimum,
+    ...inputs, els.order, els.only, els.trackAuthor, els.place, els.secondPlace, els.minimum,
     els.search,
     els.type,
     els.mode,
@@ -959,6 +962,10 @@
     ...(window.BICIPARK_IZARPE_ROUTES || []),
     ...Object.values(window.BICIPARK_BASE_ROUTES || {}).flatMap(base => base.routes || [])
   ];
+  const authors = new Set(catalogueRoutes.filter(trackKind).map(route => route.trackAuthor));
+  for (const name of [...authors].sort((a, b) => a.localeCompare(b, "ca"))) {
+    els.trackAuthor.add(new Option(name, name));
+  }
   const places = new Set(catalogueRoutes.flatMap(routePlaces));
   for (const place of [...places].sort((a, b) => a.localeCompare(b, "ca"))) {
     els.place.add(new Option(place, place));
