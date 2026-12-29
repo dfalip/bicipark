@@ -821,6 +821,7 @@
       return true;
     });
 
+    const beforeServices = result;
     els.clearServices.hidden = !requiredServices.length;
     if (requiredServices.length) {
       const rides = result.reduce((sum, item) => sum + item.matches.length, 0);
@@ -865,7 +866,10 @@
     });
 
     for (const input of els.serviceFilters) {
-      const bases = result.filter(item => item.detail.services?.[input.value] === true);
+      const bases = input.checked
+        ? beforeServices.filter(item => requiredServices.every(key =>
+            key === input.value || item.detail.services?.[key] === true))
+        : result.filter(item => item.detail.services?.[input.value] === true);
       const routes = bases.reduce((sum, item) => sum + item.matches.length, 0);
       let badge = input.parentElement.querySelector(".bb-service-count");
       if (!badge) {
@@ -873,7 +877,7 @@
         badge.className = "bb-service-count";
         input.parentElement.append(badge);
       }
-      badge.textContent = [bases.length === 1 ? "1 base" : bases.length + " bases",
+      badge.textContent = (input.checked ? "Si el desmarques · " : "") + [bases.length === 1 ? "1 base" : bases.length + " bases",
         routes === 1 ? "1 ruta" : routes + " rutes"].join(" · ");
     }
     state.filtered = result;

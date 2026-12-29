@@ -313,6 +313,17 @@ with sync_playwright() as pw:
         assert counts()==(1,0) and 'Monells' in p.inner_text('#bikeBaseList')
         p.select_option('#routeOnly','yes')
         assert counts()==(0,0)
+        for key in ("ebikeCharging","tourGuide"):
+            checkbox=p.locator(f'.serviceFilter[value="{key}"]')
+            hint=checkbox.locator("..").locator(".bb-service-count").inner_text()
+            assert hint.startswith("Si el desmarques")
+            checkbox.uncheck()
+            assert counts()==tuple(map(int,re.findall(r"\d+",hint)))
+            assert p.locator(".serviceFilter:checked").count()==1
+            assert p.input_value("#routeOnly")=="yes"
+            checkbox.check()
+            assert counts()==(0,0)
+        assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
         recovery=p.inner_text("#clearServicesBtn")
         p.click("#clearServicesBtn")
         assert counts()==tuple(map(int,re.findall(r"\d+",recovery))) and counts()[1]==18
