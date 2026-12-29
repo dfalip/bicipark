@@ -171,10 +171,13 @@
           <label>Arribada com a màxim<input type="time" id="rideDeadline">
             <small>Si és anterior a la sortida, s’entén que és l’endemà. No inclou el trasllat a la base.</small>
           </label>
+          <label>Trasllat entre sortides (min)<input type="number" id="rideTransfer" min="0" max="1440" placeholder="0">
+            <small>Temps manual entre cada parell de sortides consecutives del pla visible. No es calcula cap connexió.</small>
+          </label>
           <label>Pauses (min)<input type="number" id="rideStops" min="0" placeholder="0"></label>
           <label>Temps total màxim (min)<input type="number" id="rideLimit" min="1" placeholder="Sense límit"></label>
         </div>
-        <p>Estimació segons la distància, les pauses i el marge de pujada. Deixa el marge a zero si la mitjana ja inclou el desnivell. Amb marge, només es mostren rutes amb desnivell conegut. No inclou el desplaçament fins a la sortida ni els canvis d’hora.</p>
+        <p>Estimació segons la distància, les pauses i el marge de pujada. Deixa el marge a zero si la mitjana ja inclou el desnivell. Amb marge, només es mostren rutes amb desnivell conegut. No inclou el desplaçament fins a la primera sortida ni els canvis d’hora.</p>
       </details>
       <p id="routeSummary" role="status"></p>
       <p id="planSummary" role="status" hidden></p>

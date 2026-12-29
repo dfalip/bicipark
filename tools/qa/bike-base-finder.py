@@ -163,13 +163,18 @@ with sync_playwright() as pw:
         p.fill("#rideStart","21:00")
         p.fill("#rideDeadline","03:20")
         assert "03:20 (l’endemà)" in total.inner_text() and "Marge del conjunt: 0 min" in total.inner_text()
-        slots=p.locator("ol[aria-label='Horari estimat sense trasllats'] li")
+        slots=p.locator("ol[aria-label='Horari estimat del pla'] li")
         assert slots.count()==2 and "Sortida estimada · 21:00" in slots.first.inner_text()
         assert "Arribada estimada · 03:20 (l’endemà)" in slots.last.inner_text()
+        p.fill("#rideTransfer","15")
+        assert "6 h 35 min" in total.inner_text() and "supera el límit en 15 min" in total.inner_text()
+        assert "03:35 (l’endemà)" in slots.last.inner_text()
         with p.expect_download() as timetable:
             p.get_by_role("button",name="Descarrega el pla (.txt)").click()
         exported=timetable.value.path().read_text(encoding="utf-8")
         assert all(line in exported for line in slots.all_text_contents())
+        assert "15 min entre sortides" in exported
+        p.fill("#rideTransfer","")
         latest="Última sortida estimada per arribar a temps · "
         assert latest+"21:00" in total.inner_text()
         assert "Marge estimat de la ruta · 182 min" in p.inner_text(".bb-tracks")

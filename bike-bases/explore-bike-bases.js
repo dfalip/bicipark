@@ -209,6 +209,7 @@
 
   const ranges = [[els.minKm, els.km], [els.minGain, els.gain]];
   const [speed, stops, limit] = ["rideSpeed", "rideStops", "rideLimit"].map(id => document.getElementById(id));
+  const transfer = document.getElementById("rideTransfer");
   const climb = document.getElementById("rideClimb");
   const departure = document.getElementById("rideStart");
   const deadline = document.getElementById("rideDeadline");
@@ -226,7 +227,7 @@
     if (!Number.isFinite(gain) || gain < 0 || !Number.isFinite(route.distanceKm) || route.distanceKm <= 0) return null;
     return Math.round(10 * gain / route.distanceKm) / 10;
   }
-  const inputs = [...ranges.flat(), density, radius, grade, speed, stops, limit, climb, departure, deadline];
+  const inputs = [...ranges.flat(), density, radius, grade, speed, stops, limit, climb, transfer, departure, deadline];
   function availableMinutes() {
     if (!deadline.value) return Infinity;
     return ((deadline.valueAsNumber - departure.valueAsNumber) / 60000 + 1440) % 1440;
@@ -265,8 +266,9 @@
     if (!deadline.validity.valid) return "Completa l’hora límit d’arribada.";
     if (deadline.value && !departure.value) return "Indica l’hora de sortida per calcular el temps disponible.";
     if (availableMinutes() === 0) return "Tria hores diferents per a la sortida i l’arribada.";
+    if (!transfer.validity.valid) return "Indica entre 0 i 1440 minuts enters de trasllat.";
     if (!climb.validity.valid) return "El marge de pujada ha de ser zero o positiu.";
-    if (!speed.validity.valid || (!speed.value && (els.order.value === "time" || departure.value || stops.value || limit.value || climb.valueAsNumber > 0))) {
+    if (!speed.validity.valid || (!speed.value && (els.order.value === "time" || departure.value || transfer.valueAsNumber > 0 || stops.value || limit.value || climb.valueAsNumber > 0))) {
       return "Indica una velocitat mitjana d’almenys 0,1 km/h.";
     }
     if (!stops.validity.valid || !limit.validity.valid || stops.valueAsNumber >= limit.valueAsNumber) {
@@ -461,7 +463,7 @@
       save.type = "button";
       save.textContent = "Descarrega el pla (.txt)";
       const schedule = document.createElement("ol");
-      schedule.setAttribute("aria-label", "Horari estimat sense trasllats");
+      schedule.setAttribute("aria-label", "Horari estimat del pla");
       const rides = new Map();
       save.onclick = () => {
         const lines = [item.summary.name, total.textContent];
@@ -500,9 +502,11 @@
           : "Total incomplet (" + unit.trim() + ")";
         schedule.replaceChildren();
         schedule.hidden = true;
+        const gap = visible.length > 1 ? Number(transfer.value) : 0;
+        const transferTotal = gap * Math.max(0, visible.length - 1);
         let duration = "";
         if (visible.length && speed.value) {
-          const minutes = visible.reduce((n, r) => n + (r.minutes ?? NaN), 0);
+          const minutes = visible.reduce((n, r) => n + (r.minutes ?? NaN), transferTotal);
           duration = Number.isSafeInteger(minutes)
             ? " · Temps estimat total: " + Math.floor(minutes / 60) + " h " + minutes % 60 + " min" +
               (Number(stops.value) ? " (parades per sortida incloses)" : "")
@@ -518,6 +522,7 @@
                 elapsed += route.minutes;
                 row.textContent = route.name + " · " + start + " · " + arrival(elapsed);
                 schedule.append(row);
+                elapsed += gap;
               }
             }
             if (latestStart(minutes)) duration += " · " + latestStart(minutes);
@@ -541,7 +546,8 @@
         total.textContent = selected.size
           ? "Sortides visibles seleccionades · " + visible.length +
             (visible.length ? " · " + sum("distanceKm", " km") + " · " + sum("gain", " m+") : "") +
-            duration + peakSummary + (hidden ? " · Fora del filtre i del total: " + hidden : "") + " · Sense trasllats"
+            duration + peakSummary + (hidden ? " · Fora del filtre i del total: " + hidden : "") +
+            (gap ? " · Trasllats manuals inclosos · " + gap + " min entre sortides (" + transferTotal + " min en total)" : " · Sense trasllats")
           : "Selecciona sortides per sumar distància i desnivell.";
         save.hidden = !visible.length;
         reset.hidden = !selected.size;
