@@ -340,6 +340,7 @@
     return link;
   }
 
+  const planOrder = document.getElementById("planOrder");
   const plans = new Map();
   function summarizePlans() {
     const output = document.getElementById("planSummary");
@@ -467,6 +468,12 @@
       const schedule = document.createElement("ol");
       schedule.setAttribute("aria-label", "Horari estimat del pla");
       const rides = new Map();
+      function plannedRoutes() {
+        const visible = item.matches.filter(route => selected.has(route.id));
+        if (planOrder.value !== "selected") return visible;
+        const byId = new Map(visible.map(route => [route.id, route]));
+        return Array.from(selected, key => byId.get(key)).filter(Boolean);
+      }
       save.onclick = () => {
         const lines = [item.summary.name, total.textContent];
         for (const row of connections.children) lines.push(row.textContent);
@@ -488,8 +495,8 @@
           speed.value + " km/h", (stops.value || 0) + " min de pausa per ruta",
           (climb.value || 0) + " min extra per 100 m de pujada"
         ].filter(Boolean).join(" · "));
-        for (const [key, ride] of rides) {
-          if (selected.has(key)) lines.push("", ...ride);
+        for (const route of plannedRoutes()) {
+          lines.push("", ...rides.get(route.id));
         }
         const file = document.createElement("a");
         file.download = "bicipark-" + id + ".txt";
@@ -498,7 +505,7 @@
         setTimeout(() => URL.revokeObjectURL(file.href), 30000);
       };
       function updatePlan() {
-        const visible = item.matches.filter(r => selected.has(r.id));
+        const visible = plannedRoutes();
         const hidden = selected.size - visible.length;
         const sum = (key, unit) => visible.every(r => Number.isFinite(r[key]))
           ? visible.reduce((n, r) => n + r[key], 0).toLocaleString("ca", {maximumFractionDigits: 2}) + unit
@@ -904,6 +911,7 @@
 
   function clearFilters() {
     inputs.forEach(input => { input.value = ""; });
+    planOrder.value = "";
     els.order.value = "";
     els.minimum.value = "";
     els.place.value = "";
@@ -1015,7 +1023,7 @@
   }
 
   const fields = [
-    ...inputs, els.order, els.only, els.trackAuthor, els.place, els.secondPlace, els.minimum,
+    ...inputs, planOrder, els.order, els.only, els.trackAuthor, els.place, els.secondPlace, els.minimum,
     els.search,
     els.type,
     els.mode,

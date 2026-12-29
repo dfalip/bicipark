@@ -412,6 +412,17 @@ with sync_playwright() as pw:
         joins=p.locator("ul[aria-label='Separació entre recorreguts'] li")
         assert joins.count()==1 and "2 m en línia recta" in joins.inner_text()
         assert "Connexió pedalable sense verificar" in joins.inner_text()
+        original=joins.inner_text()
+        p.select_option("#planOrder","selected")
+        box.uncheck()
+        box.check()
+        reversed_join=joins.inner_text()
+        assert reversed_join!=original and "0 m en línia recta" in reversed_join
+        with p.expect_download() as ordered:
+            p.get_by_role("button",name="Descarrega el pla (.txt)").click()
+        assert reversed_join in ordered.value.path().read_text(encoding="utf-8")
+        p.select_option("#planOrder","")
+        assert joins.inner_text()==original
         last.uncheck()
         assert joins.count()==0
         assert "(1/1 amb GPX) · 5,1 %" in p.inner_text(".bb-plan-total")
