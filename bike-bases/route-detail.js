@@ -22,6 +22,7 @@
     return;
   }
 
+  window.showRelatedRides?.(route, routes);
   document.title =
     route.name + " \u00B7 Bicipark \u00B7 Camping Izarpe";
 
@@ -158,6 +159,21 @@
     .bindPopup("<strong>Camping Izarpe</strong><br>Bike Base");
 
   let routeLayer = null;
+  let startMarker = null;
+  let climbLayer = null;
+
+  function trackSection(points, from, to) {
+    function boundary(km) {
+      const i = points.findIndex(p => p.distance >= km);
+      if (i < 0) return points[points.length - 1];
+      if (!i) return points[0];
+      const a = points[i - 1], b = points[i];
+      const ratio = (km - a.distance) / (b.distance - a.distance);
+      return {lat: a.lat + ratio * (b.lat - a.lat), lng: a.lng + ratio * (b.lng - a.lng)};
+    }
+    return [boundary(from), ...points.filter(p => p.distance > from && p.distance < to), boundary(to)];
+  }
+  const startRenderer = L.svg();
   let elevationData = [];
 
   function haversineKm(a, b) {
@@ -274,7 +290,18 @@
     };
   }
 
-  function renderTrack(parsed) {
+  const profileButton = document.getElementById("profileClimb");
+  let climbStartKm = null;
+
+  function renderTrack(parsed, catalogue = false) {
+    climbStartKm = null;
+    profileButton.hidden = true;
+    profileButton.onclick = null;
+    if (startMarker) startMarker.remove();
+    if (climbLayer) climbLayer.remove();
+    const climb = document.getElementById("climbFocus");
+    climb.hidden = true;
+    document.getElementById("startPanel").hidden = true;
     if (routeLayer && map.hasLayer(routeLayer)) {
       map.removeLayer(routeLayer);
     }
@@ -296,7 +323,62 @@
     const bounds = routeLayer.getBounds();
 
     if (bounds.isValid()) {
-      map.fitBounds(bounds.pad(.08));
+      const start = parsed.allPoints[0];
+      const gap = Math.round(haversineKm(base, start) * 1000);
+      const full = bounds.extend([base.lat, base.lng]).pad(.08);
+      map.fitBounds(full, {animate: false});
+      if (Number.isFinite(gap)) {
+        const point = [start.lat, start.lng];
+        const close = L.latLngBounds([base.lat, base.lng], point);
+        const button = document.getElementById("startFocus");
+        startMarker = L.circleMarker(point, {
+          radius: 9, color: "#fff", weight: 3, fillColor: "#1546ac", fillOpacity: 1,
+          renderer: startRenderer, className: "gpx-start"
+        }).addTo(map).bindTooltip("Inici GPX", {permanent: true, direction: "top", offset: [0,-10]});
+        document.getElementById("startGap").textContent =
+          "Base → inici GPX · " + gap + " m en línia recta. Accés per camí sense verificar.";
+        document.getElementById("startPanel").hidden = false;
+        const profile = window.IZARPE_PROFILES?.[route.id];
+        let section, label;
+        if (catalogue && profile?.steepestKm && parsed.segments.length === 1 &&
+            Math.abs(parsed.allPoints.at(-1).distance * 1000 - profile.meters) <= 1) {
+          const {startM, netM} = profile.steepestKm;
+          const km = startM / 1000;
+          section = trackSection(parsed.allPoints, km, km + 1);
+          label = "Veure km amb més pujada neta · +" + netM + " m (GPX)";
+          climb.textContent = label;
+          climb.hidden = false;
+          climbStartKm = km;
+          const fmt = n => n.toLocaleString("ca", {maximumFractionDigits: 2});
+          profileButton.textContent = "Veure al mapa · km " + fmt(km) + "–" + fmt(km + 1) +
+            " · +" + netM + " m · " + fmt(netM / 10) + " % de pendent mitjà estimat";
+          profileButton.hidden = false;
+          profileButton.onclick = () => {
+            focusOn("climb", false);
+            climb.focus({preventScroll: true});
+            document.getElementById("routeMap").scrollIntoView({block: "center"});
+          };
+        }
+        let view = "full";
+        function focusOn(target, toggle = true) {
+          view = toggle && view === target ? "full" : target;
+          if (climbLayer) climbLayer.remove();
+          if (view === "climb") {
+            climbLayer = L.polyline(section, {
+              color: "#6625ae", weight: 8, renderer: startRenderer, className: "gpx-climb"
+            }).addTo(map);
+          }
+          const bounds = view === "climb" ? climbLayer.getBounds() : view === "start" ? close : full;
+          map.fitBounds(bounds, {
+            padding: view === "full" ? [0, 0] : [55, 60], maxZoom: 18, animate: false
+          });
+          startMarker.bringToFront();
+          button.textContent = view === "start" ? "Veure ruta sencera" : "Veure base i sortida";
+          if (section) climb.textContent = view === "climb" ? "Veure ruta sencera" : label;
+        }
+        button.onclick = () => focusOn("start");
+        climb.onclick = () => focusOn("climb");
+      }
     }
 
     elevationData = parsed.allPoints.filter(point =>
@@ -469,6 +551,15 @@
       );
     }
 
+    if (climbStartKm !== null) {
+      const left = x({distance: climbStartKm});
+      ctx.fillStyle = "rgba(102,37,174,0.28)";
+      ctx.fillRect(left, padT, w / maxDistance, h);
+      ctx.strokeStyle = "#6625ae";
+      ctx.lineWidth = dpr;
+      ctx.strokeRect(left, padT, w / maxDistance, h);
+    }
+
     els.chartElevation.textContent =
       "Altitud GPX: " +
       Math.round(Math.min(...elevations)) +
@@ -496,7 +587,7 @@
       }
 
       const text = await response.text();
-      renderTrack(parseGpx(text));
+      renderTrack(parseGpx(text), true);
     } catch (error) {
       els.status.classList.add("error");
       els.status.textContent =

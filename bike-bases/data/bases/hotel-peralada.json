@@ -36,7 +36,8 @@
   },
   "services": {
     "bikeStorage": true,
-    "rental": true
+    "rental": true,
+    "ebikeRental": true
   },
   "serviceLabels": [
     {

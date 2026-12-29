@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./base-route.css">
   <link rel="stylesheet" href="../css/bicipark-nav.css">
+  <link rel="stylesheet" href="./related-rides.css">
 </head>
 
 <body>
@@ -31,6 +32,7 @@
         <div id="routeMode" class="bb-route-mode"></div>
         <h1 id="routeName">Carregant ruta...</h1>
         <p id="routeSummary"></p>
+        <p id="routeAdvice" hidden></p>
       </div>
 
       <div class="bb-route-basebox">
@@ -163,9 +165,11 @@
       No generem ni aproximem la geometria. La disponibilitat de
       desc\u00e0rrega del fitxer dep\u00e8n del prove\u00efdor original.
     </section>
+    <nav class="related-rides" aria-label="Altres rutes de la mateixa base" hidden></nav>
   </main>
 
   <script src="./data/base-routes.js"></script>
+  <script src="./related-rides.js"></script>
   <script src="./base-route.js"></script>
   <script src="../js/bicipark-global-nav.js"></script>
 </body>
