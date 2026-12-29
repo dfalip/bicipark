@@ -174,6 +174,7 @@ with sync_playwright() as pw:
         exported=timetable.value.path().read_text(encoding="utf-8")
         assert all(line in exported for line in slots.all_text_contents())
         assert "15 min entre sortides" in exported
+        assert "Sense dades dels extrems GPX" in exported
         p.fill("#rideTransfer","")
         latest="Última sortida estimada per arribar a temps · "
         assert latest+"21:00" in total.inner_text()
@@ -408,7 +409,11 @@ with sync_playwright() as pw:
         last=p.locator(".bb-plan input").last
         last.check()
         assert "(2/2 amb GPX) · 17,4 %" in p.inner_text(".bb-plan-total")
+        joins=p.locator("ul[aria-label='Separació entre recorreguts'] li")
+        assert joins.count()==1 and "2 m en línia recta" in joins.inner_text()
+        assert "Connexió pedalable sense verificar" in joins.inner_text()
         last.uncheck()
+        assert joins.count()==0
         assert "(1/1 amb GPX) · 5,1 %" in p.inner_text(".bb-plan-total")
         with p.expect_download() as download:
             p.get_by_role("button",name="Descarrega el pla (.txt)").click()

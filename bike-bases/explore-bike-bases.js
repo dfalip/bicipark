@@ -462,11 +462,14 @@
       const save = document.createElement("button");
       save.type = "button";
       save.textContent = "Descarrega el pla (.txt)";
+      const connections = document.createElement("ul");
+      connections.setAttribute("aria-label", "Separació entre recorreguts");
       const schedule = document.createElement("ol");
       schedule.setAttribute("aria-label", "Horari estimat del pla");
       const rides = new Map();
       save.onclick = () => {
         const lines = [item.summary.name, total.textContent];
+        for (const row of connections.children) lines.push(row.textContent);
         for (const row of schedule.children) lines.push(row.textContent);
         const {locality, region, profileUrlFromBikeBases} = item.summary;
         const locationLabel = [locality, region].filter(Boolean).join(" · ");
@@ -500,6 +503,20 @@
         const sum = (key, unit) => visible.every(r => Number.isFinite(r[key]))
           ? visible.reduce((n, r) => n + r[key], 0).toLocaleString("ca", {maximumFractionDigits: 2}) + unit
           : "Total incomplet (" + unit.trim() + ")";
+        connections.replaceChildren();
+        connections.hidden = visible.length < 2;
+        for (let i = 1; i < visible.length; i++) {
+          const previous = visible[i - 1];
+          const next = visible[i];
+          const row = document.createElement("li");
+          const separation = previous.gaps && next.gaps
+            ? Math.round(haversineKm(window.IZARPE_PROFILES[previous.id].end,
+                window.IZARPE_PROFILES[next.id].start) * 1000) + " m en línia recta (aprox.)"
+            : "Sense dades dels extrems GPX";
+          row.textContent = "Final de " + previous.name + " → inici de " + next.name +
+            " · " + separation + " · Connexió pedalable sense verificar";
+          connections.append(row);
+        }
         schedule.replaceChildren();
         schedule.hidden = true;
         const gap = visible.length > 1 ? Number(transfer.value) : 0;
@@ -560,7 +577,7 @@
         rememberSearch();
         summary.focus();
       };
-      details.append(total, reset, save, schedule);
+      details.append(total, reset, save, schedule, connections);
       updatePlan();
       for (const route of item.matches) {
         const link = document.createElement("a");
